@@ -1,0 +1,12 @@
+.git
+.github
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.venv
+venv
+notebooks
+junit-*.xml
+data/processed/ab_live_telemetry.json
+data/processed/active_learning_feedback.json

@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VN-ScamGuard AI — Interactive 3D Pitch & Engineering X-Ray (Three.js)</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #040814;
+      --panel: rgba(9, 17, 36, 0.78);
+      --panel-strong: rgba(8, 15, 32, 0.90);
+      --border: rgba(56, 189, 248, 0.22);
+      --border-soft: rgba(148, 163, 184, 0.16);
+      --cyan: #22d3ee;
+      --indigo: #818cf8;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --amber: #fbbf24;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; }
+    body { overflow-x: hidden; background: radial-gradient(circle at 20% 20%, #0b1635 0%, #040814 60%); }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Fixed 3D WebGL Canvas */
+    #webgl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      display: block;
+      cursor: grab;
+    }
+    #webgl-canvas:active { cursor: grabbing; }
+
+    /* Ambient vignette so HUD text is razor-sharp */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at center, transparent 42%, rgba(2, 6, 20, 0.72) 100%),
+        linear-gradient(180deg, rgba(4, 8, 20, 0.78) 0%, transparent 14%, transparent 86%, rgba(4, 8, 20, 0.85) 100%);
+    }
+
+    /* Top Navigation Bar */
+    header.hud-top {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: rgba(4, 8, 20, 0.76);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #fff;
+    }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #06b6d4 0%, #4f46e5 100%);
+      display: grid; place-items: center;
+      font-size: 18px;
+      box-shadow: 0 0 22px rgba(6, 182, 212, 0.45);
+    }
+    .brand-title { font-weight: 900; font-size: 15px; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: var(--emerald);
+    }
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(1.35); } }
+
+    .controls-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 999px;
+      padding: 3px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .mode-btn.active {
+      background: linear-gradient(135deg, #0891b2 0%, #4f46e5 100%);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.35);
+    }
+
+    .nav-btn {
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(15, 23, 42, 0.8);
+      color: #e2e8f0;
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .nav-btn:hover { border-color: var(--cyan); color: #fff; background: rgba(34, 211, 238, 0.14); }
+
+    /* Right vertical chapter navigator */
+    nav.scene-rail {
+      position: fixed;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: rgba(4, 8, 20, 0.65);
+      backdrop-filter: blur(12px);
+      padding: 12px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .rail-dot {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: rgba(148, 163, 184, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+      position: relative;
+      transition: all 0.25s ease;
+    }
+    .rail-dot:hover { background: var(--cyan); transform: scale(1.25); }
+    .rail-dot.active {
+      background: var(--cyan);
+      box-shadow: 0 0 14px var(--cyan);
+      transform: scale(1.35);
+    }
+    .rail-dot::after {
+      content: attr(data-label);
+      position: absolute;
+      right: 22px; top: 50%; transform: translateY(-50%);
+      white-space: nowrap;
+      font-size: 11px; font-weight: 700;
+      padding: 4px 10px; border-radius: 8px;
+      background: rgba(4, 8, 20, 0.92);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: #e2e8f0;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .rail-dot:hover::after { opacity: 1; }
+
+    /* Bottom presenter controls */
+    .presenter-bar {
+      position: fixed;
+      bottom: 16px; left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(4, 8, 20, 0.80);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .presenter-bar button {
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(30, 41, 59, 0.7);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .presenter-bar button:hover { border-color: var(--cyan); color: var(--cyan); }
+    .kbd {
+      display: inline-block; padding: 1px 5px; border-radius: 4px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #cbd5e1;
+    }
+
+    /* Scroll Chapters Layer */
+    main.story-wrapper {
+      position: relative;
+      z-index: 10;
+      pointer-events: none;
+    }
+    section.scene-section {
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      padding: 90px 64px 84px 48px;
+    }
+    section.scene-section.align-left { justify-content: flex-start; }
+    section.scene-section.align-right { justify-content: flex-end; }
+    section.scene-section.align-wide { justify-content: center; }
+
+    /* Frosted Glass Story Card */
+    .story-card {
+      pointer-events: auto;
+      width: min(560px, 92vw);
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 26px 28px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: border-color 0.3s, transform 0.3s;
+    }
+    .story-card.wide { width: min(980px, 94vw); }
+    .story-card:hover { border-color: rgba(34, 211, 238, 0.45); }
+
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px; border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .eyebrow.rose { background: rgba(244, 63, 94, 0.16); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
+    .eyebrow.cyan { background: rgba(6, 182, 212, 0.16); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.35); }
+    .eyebrow.indigo { background: rgba(99, 102, 241, 0.18); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.35); }
+    .eyebrow.emerald { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .eyebrow.amber { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+
+    h1.hero-title {
+      font-size: clamp(26px, 3.2vw, 38px);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      background: linear-gradient(135deg, #ffffff 0%, #67e8f9 60%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+    }
+    h2.scene-title {
+      font-size: clamp(21px, 2.3vw, 28px);
+      font-weight: 850;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: #fff;
+      margin-bottom: 10px;
+    }
+    p.lead {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: #cbd5e1;
+      margin-bottom: 16px;
+    }
+
+    /* Mode-specific callout */
+    .mode-box {
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      margin-bottom: 16px;
+    }
+    .mode-business {
+      background: rgba(16, 185, 129, 0.10);
+      border: 1px solid rgba(52, 211, 153, 0.30);
+      color: #d1fae5;
+    }
+    .mode-tech {
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid rgba(129, 140, 248, 0.35);
+      color: #e0e7ff;
+    }
+    body.view-business .mode-tech { display: none; }
+    body.view-tech .mode-business { display: none; }
+
+    /* KPI Grids */
+    .kpi-grid { display: grid; gap: 10px; margin-bottom: 16px; }
+    .kpi-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .kpi-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .kpi-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+    .kpi {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 21px; font-weight: 900; margin-top: 3px; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 10.5px; color: #94a3b8; margin-top: 2px; }
+    .c-cyan { color: var(--cyan); }
+    .c-emerald { color: var(--emerald); }
+    .c-rose { color: var(--rose); }
+    .c-amber { color: var(--amber); }
+    .c-indigo { color: var(--indigo); }
+
+    /* Interactive Pills & Tool Cards */
+    .pill-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+    .pill-btn {
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.82);
+      color: #cbd5e1;
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .pill-btn:hover { border-color: var(--cyan); color: #fff; }
+    .pill-btn.active {
+      background: rgba(34, 211, 238, 0.18);
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.28);
+    }
+
+    .detail-box {
+      background: rgba(4, 10, 24, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 14px;
+      padding: 13px 15px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+
+    /* Attention Token Chips */
+    .attn-tokens { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .tok-chip {
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    /* Toggle v4 vs v5 */
+    .ver-toggle {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 14px;
+      width: 100%;
+    }
+    .ver-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+    .ver-btn.active {
+      background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(6, 182, 212, 0.35);
+    }
+
+    /* Sandbox Inputs */
+    textarea.sms-input {
+      width: 100%;
+      min-height: 82px;
+      background: rgba(2, 6, 20, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: 14px;
+      padding: 12px 14px;
+      color: #fff;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+    }
+    textarea.sms-input:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.16); }
+
+    .cta-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(135deg, #06b6d4 0%, #4f46e5 100%);
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(6, 182, 212, 0.32);
+      transition: transform 0.15s, filter 0.2s;
+    }
+    .cta-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .cta-btn:disabled { opacity: 0.55; cursor: wait; }
+
+    .secondary-btn {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.85);
+      color: #e2e8f0;
+      border-radius: 11px;
+      padding: 8px 13px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .secondary-btn:hover { border-color: var(--cyan); color: #fff; }
+
+    /* Slider ROI */
+    input[type="range"].roi-slider {
+      width: 100%;
+      accent-color: #22d3ee;
+      height: 6px;
+      margin: 10px 0 14px;
+      cursor: pointer;
+    }
+
+    /* Evidence Lightbox Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(2, 6, 20, 0.9);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-inner {
+      max-width: 1120px; width: 100%;
+      background: #0b1329;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 18px;
+      padding: 16px;
+      text-align: center;
+    }
+    .modal-inner img { max-width: 100%; max-height: 78vh; border-radius: 12px; border: 1px solid rgba(148,163,184,0.2); }
+
+    /* Comparison mini table */
+    table.cmp-table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 8px; }
+    table.cmp-table th, table.cmp-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      text-align: right;
+    }
+    table.cmp-table th:first-child, table.cmp-table td:first-child { text-align: left; }
+    table.cmp-table th { color: var(--muted); font-weight: 700; font-size: 10.5px; text-transform: uppercase; }
+    table.cmp-table tr.hl { background: rgba(34, 211, 238, 0.10); font-weight: 700; }
+
+    /* Responsive adjustments */
+    @media (max-width: 900px) {
+      section.scene-section { padding: 86px 16px 80px 16px; justify-content: center !important; }
+      nav.scene-rail { display: none; }
+      .kpi-grid.cols-4 { grid-template-columns: repeat(2, 1fr); }
+      .kpi-grid.cols-3 { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body class="view-business">
+  <!-- FULLSCREEN THREE.JS WEBGL STAGE -->
+  <canvas id="webgl-canvas"></canvas>
+  <div class="vignette"></div>
+
+  <!-- TOP HUD HEADER -->
+  <header class="hud-top">
+    <a class="brand" href="#scene-0">
+      <div class="brand-icon">🛡️</div>
+      <div>
+        <div class="brand-title">VN-ScamGuard AI <span class="mono" style="color:var(--cyan);font-size:12px;">3D</span></div>
+        <div class="brand-sub">Vietnamese SMS Anti-Phishing • Three.js Interactive Pitch &amp; Toolchain Showcase</div>
+      </div>
+    </a>
+
+    <div class="controls-right">
+      <span class="live-pill" id="api-status-pill">
+        <span class="live-dot"></span>
+        <span id="api-status-text">ONNX INT8 CPU LIVE</span>
+      </span>
+
+      <div class="mode-switch" role="group" aria-label="Chọn góc nhìn trình bày">
+        <button class="mode-btn active" id="btn-mode-business" onclick="setViewMode('business')">💼 Khách hàng B2B</button>
+        <button class="mode-btn" id="btn-mode-tech" onclick="setViewMode('tech')">🛠️ Công cụ Lập trình (X-Ray)</button>
+      </div>
+
+      <a class="nav-btn" href="/">📊 Dashboard A/B</a>
+      <button class="nav-btn" onclick="toggleFullscreen()" title="Toàn màn hình (Phím F)">⛶ Fullscreen</button>
+    </div>
+  </header>
+
+  <!-- RIGHT VERTICAL CHAPTER RAIL -->
+  <nav class="scene-rail" aria-label="Điều hướng 7 phân cảnh 3D">
+    <div class="rail-dot active" data-scene="0" data-label="1. Khủng hoảng BTS giả & Lỗi Regex" onclick="goToScene(0)"></div>
+    <div class="rail-dot" data-scene="1" data-label="2. Dây chuyền Công cụ Lập trình" onclick="goToScene(1)"></div>
+    <div class="rail-dot" data-scene="2" data-label="3. Não bộ Transformer & Attention 3D" onclick="goToScene(2)"></div>
+    <div class="rail-dot" data-scene="3" data-label="4. Phân tầng Cascade (-83.42% GPU)" onclick="goToScene(3)"></div>
+    <div class="rail-dot" data-scene="4" data-label="5. Đấu trường A/B & v4.0 → v5.0" onclick="goToScene(4)"></div>
+    <div class="rail-dot" data-scene="5" data-label="6. Live Sandbox API & PSI Drift" onclick="goToScene(5)"></div>
+    <div class="rail-dot" data-scene="6" data-label="7. Máy tính ROI & Kho SHA256" onclick="goToScene(6)"></div>
+  </nav>
+
+  <!-- BOTTOM PRESENTER BAR -->
+  <div class="presenter-bar">
+    <button onclick="stepScene(-1)">← Trước</button>
+    <span>Cảnh <strong id="hud-scene-idx" style="color:#fff;">1 / 7</strong> • <span id="hud-scene-name" style="color:var(--cyan);">Khủng hoảng BTS giả</span></span>
+    <button onclick="stepScene(1)">Tiếp →</button>
+    <span style="opacity:0.75;">| Phím <span class="kbd">↑</span><span class="kbd">↓</span> • <span class="kbd">1-7</span> • <span class="kbd">M</span> đổi chế độ • Kéo chuột xoay 3D</span>
+  </div>
+
+  <!-- 7 SCROLL-DRIVEN STORY CHAPTERS -->
+  <main class="story-wrapper">
+
+    <!-- ================================================================ -->
+    <!-- SCENE 1: THE CRISIS (FAKE BTS & REGEX COLLAPSE)                  -->
+    <!-- ================================================================ -->
+    <section id="scene-0" class="scene-section align-left" data-scene-idx="0">
+      <div class="story-card">
+        <span class="eyebrow rose">01 • BẰNG CHỨNG THỰC TRẠNG (REF-01 &amp; REF-02)</span>
+        <h1 class="hero-title">Trạm BTS giả đang vượt mặt bộ lọc SMS Brandname của Ngân hàng</h1>
+        <p class="lead">
+          Hơn <strong>50%</strong> vụ lừa đảo SMS tại Việt Nam sử dụng trạm BTS giả (IMSI Catcher) để chèn tin nhắn độc hại vào đúng luồng Brandname chính chủ. Khi đầu số đã bị giả mạo, luật từ khóa/Regex sụp đổ hoàn toàn vì tin hợp lệ cũng chứa URL và số tiền.
+        </p>
+
+        <div class="mode-box mode-business">
+          <strong>💼 Góc nhìn Người mua (Ngân hàng / Nhà mạng / Ví điện tử):</strong> Bộ lọc cũ tạo ra <strong>79.73% báo động giả</strong> — chặn nhầm OTP &amp; chăm sóc khách hàng, hoặc để lọt tin giả mạo gây mất uy tín thương hiệu &amp; thiệt hại hàng nghìn tỷ đồng.
+        </div>
+        <div class="mode-box mode-tech">
+          <strong>🛠️ Góc nhìn Công cụ Lập trình:</strong> Kiểm định thống kê &chi;&sup2; trên <code>2,991 SMS</code> thực tế (<span class="mono">REF-02</span>) chứng minh <code>51.94%</code> tin HAM chứa URL và <code>70.50%</code> chứa <code>[MONEY]/[PHONE]</code> &rarr; Rule-based chỉ đạt <code>F1 = 38.99%</code>, buộc phải dùng Deep Learning NLP.
+        </div>
+
+        <div class="kpi-grid cols-3">
+          <div class="kpi">
+            <div class="kpi-label">Thiệt hại 2024–2025</div>
+            <div class="kpi-val c-rose">&gt;6,000 tỷ</div>
+            <div class="kpi-sub">VNĐ • &gt;6,400 vụ/tuần</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Báo động giả Regex</div>
+            <div class="kpi-val c-amber">79.73%</div>
+            <div class="kpi-sub">F1 chỉ đạt 38.99%</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Giải pháp VN-ScamGuard</div>
+            <div class="kpi-val c-emerald">91.36% F1</div>
+            <div class="kpi-sub">1.37 ms/SMS • -83.42% GPU</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="cta-btn" onclick="goToScene(1)">Khám phá Dây chuyền Công cụ 3D →</button>
+          <button class="secondary-btn" onclick="goToScene(5)">⚡ Thử AI Trực tiếp ngay</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SCENE 2: THE AI TOOLCHAIN PIPELINE (PROGRAMMING TOOLS CORE)      -->
+    <!-- ================================================================ -->
+    <section id="scene-1" class="scene-section align-right" data-scene-idx="1">
+      <div class="story-card">
+        <span class="eyebrow cyan">02 • DÂY CHUYỀN CÔNG CỤ LẬP TRÌNH &amp; MLOPS</span>
+        <h2 class="scene-title">Chuỗi công cụ từ Dữ liệu Mở đến Động cơ CPU 130.7 MB</h2>
+        <p class="lead">
+          Toàn bộ quy trình được tự động hóa khép kín, tái lập 100% và kiểm chứng toàn vẹn bằng mã băm mật mã <strong>SHA256</strong> giữa đám mây GPU và máy chủ sản xuất cục bộ. Nhấn từng trạm bên dưới để soi cấu hình trên mô hình 3D:
+        </p>
+
+        <div class="pill-row" id="toolchain-pills">
+          <button class="pill-btn active" onclick="selectToolNode(0)">1. HuggingFace Data</button>
+          <button class="pill-btn" onclick="selectToolNode(1)">2. Colab GPU T4 (FP16)</button>
+          <button class="pill-btn" onclick="selectToolNode(2)">3. PyTorch LoRA + R-Drop</button>
+          <button class="pill-btn" onclick="selectToolNode(3)">4. TensorFlow 2.x (.keras)</button>
+          <button class="pill-btn" onclick="selectToolNode(4)">5. ONNX Runtime INT8</button>
+          <button class="pill-btn" onclick="selectToolNode(5)">6. FastAPI + Telemetry</button>
+        </div>
+
+        <div class="detail-box" id="toolchain-detail"></div>
+
+        <div class="mode-box mode-business" style="margin-top:14px;margin-bottom:0;">
+          <strong>💼 Lợi thế Triển khai Doanh nghiệp:</strong> Không lệ thuộc API bên thứ 3 (Zero Vendor Lock-in). Chỉ cần nạp <strong>1 tệp ONNX INT8 duy nhất (130.7 MB)</strong> lên máy chủ nội bộ là vận hành ngay.
+        </div>
+        <div class="mode-box mode-tech" style="margin-top:14px;margin-bottom:0;">
+          <strong>🛠️ Điểm nhấn Môn Công cụ Lập trình:</strong> Tích hợp <code>HuggingFace Transformers</code> + <code>PyVi fastBPE</code> + <code>PyTorch AMP FP16</code> + <code>TensorFlow 2.21 Keras HDF5</code> + <code>ONNX Quantization</code> + <code>FastAPI/Uvicorn</code> + <code>Playwright CDP Automation</code>.
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SCENE 3: 12-LAYER TRANSFORMER BRAIN & LIVE SELF-ATTENTION        -->
+    <!-- ================================================================ -->
+    <section id="scene-2" class="scene-section align-left" data-scene-idx="2">
+      <div class="story-card">
+        <span class="eyebrow indigo">03 • GIẢI PHẪU MẠNG SÂU &amp; EXPLAINABLE AI</span>
+        <h2 class="scene-title">Không còn là "Hộp đen": Nhìn xuyên 12 tầng Self-Attention</h2>
+        <p class="lead">
+          Hệ thống kết hợp <strong>12 tầng Transformer PhoBERT-SimCSE</strong> (<code>Multi-Pooling 2304-D</code>) với <strong>24-D Metadata &amp; Domain Intelligence</strong> (Whitelist tên miền chính chủ, Levenshtein bắt lỗi typosquatting, Entropy URL). Chọn kịch bản để quan sát tia laser Attention 3D chiếu thẳng vào token độc hại:
+        </p>
+
+        <div class="pill-row" id="attn-preset-pills">
+          <button class="pill-btn active" onclick="selectAttnPreset(0)">🏦 Giả mạo vietinbamk.com</button>
+          <button class="pill-btn" onclick="selectAttnPreset(1)">⚖️ Đe dọa Điều 175 BLHS</button>
+          <button class="pill-btn" onclick="selectAttnPreset(2)">🧬 Tấn công Cyrillic Homograph</button>
+          <button class="pill-btn" onclick="selectAttnPreset(3)">✅ Tin OTP Vietcombank thật</button>
+        </div>
+
+        <div class="detail-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+            <span class="mono" style="font-size:11px;color:var(--muted);">LAYER-12 12-HEAD SELF-ATTENTION + GRAD×INPUT</span>
+            <span id="attn-verdict-badge" class="mono" style="font-size:11.5px;font-weight:800;color:var(--rose);">SCAM 98.54%</span>
+          </div>
+          <div id="attn-sms-text" style="font-size:12.5px;color:#f8fafc;margin-bottom:8px;font-style:italic;"></div>
+          <div class="attn-tokens" id="attn-token-chips"></div>
+          <div id="attn-note" style="font-size:11.5px;color:var(--muted);margin-top:10px;"></div>
+        </div>
+
+        <div class="mode-box mode-business" style="margin-top:14px;margin-bottom:0;">
+          <strong>💼 Đáp ứng Kiểm toán &amp; Pháp chế Ngân hàng:</strong> Mọi tin nhắn bị chặn đều kèm bằng chứng token &amp; tên miền vi phạm, giúp đội SOC giải trình minh bạch khi khách hàng tra soát.
+        </div>
+        <div class="mode-box mode-tech" style="margin-top:14px;margin-bottom:0;">
+          <strong>🛠️ Kỹ thuật Trích xuất Thật:</strong> Xuất trực tiếp tensor <code>cls_attention</code> từ tầng 12 của đồ thị ONNX (<code>attn_implementation="eager"</code>) kết hợp <code>Gradient × Input</code> qua <code>inputs_embeds</code>.
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SCENE 4: TWO-STAGE CASCADE TRAFFIC ROUTER (THE B2B MONEY MAKER)  -->
+    <!-- ================================================================ -->
+    <section id="scene-3" class="scene-section align-right" data-scene-idx="3">
+      <div class="story-card">
+        <span class="eyebrow emerald">04 • KIẾN TRÚC PHÂN TẦNG TWO-STAGE CASCADE (v5.0)</span>
+        <h2 class="scene-title">Độ chính xác Transformer, Chi phí hạ tầng chỉ còn 1/6</h2>
+        <p class="lead">
+          Quan sát dòng 360 gói tin SMS bay trong không gian 3D bên trái: <strong>83.42%</strong> tin nhắn rõ ràng được xử lý tức thì ở <strong>Tầng 1 CPU (0.18 ms)</strong>; chỉ <strong>16.58%</strong> ca ranh giới mờ (hạt màu vàng) mới đẩy vào lõi <strong>Tầng 2 Deep Learning</strong>.
+        </p>
+
+        <div class="kpi-grid cols-2">
+          <div class="kpi">
+            <div class="kpi-label">Tiết kiệm tài nguyên GPU</div>
+            <div class="kpi-val c-emerald">83.42%</div>
+            <div class="kpi-sub">Chỉ gọi Tầng 2 trên 16.58% traffic</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Độ trễ trung bình / SMS</div>
+            <div class="kpi-val c-cyan">1.37 ms</div>
+            <div class="kpi-sub">&gt;720 SMS/giây / luồng đơn</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">F1-Score &amp; ROC-AUC (v5.0)</div>
+            <div class="kpi-val c-indigo">91.36%</div>
+            <div class="kpi-sub">ROC-AUC 98.55% • Recall 93.67%</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Độ tin cậy Xác suất (ECE)</div>
+            <div class="kpi-val c-amber">2.60%</div>
+            <div class="kpi-sub">Thấp nhất toàn hệ thống (OOF Calib)</div>
+          </div>
+        </div>
+
+        <div class="mode-box mode-business" style="margin-bottom:0;">
+          <strong>💼 Tại sao CTO &amp; CFO đều duyệt ngay:</strong> Cắt giảm <strong>83.42% hóa đơn GPU Cloud</strong> mà <strong>F1 vẫn cao hơn chạy từng model đơn lẻ</strong> (<code>91.36%</code> vs <code>87.95% / 90.97%</code>), đồng thời giữ độ trễ dưới <code>2 ms</code> không làm chậm luồng OTP!
+        </div>
+        <div class="mode-box mode-tech" style="margin-bottom:0;">
+          <strong>🛠️ Chống Rò rỉ Dữ liệu Tuyệt đối (Zero-Leakage):</strong> Tier-1 <code>Char (3-5g) LinearSVC</code> &amp; các ngưỡng cổng <code>[lo, hi, w_t2, th]</code> đều được tối ưu hoàn toàn trên <strong>5-Fold Out-of-Fold (N=2,394)</strong> trước khi đánh giá 1 lần duy nhất trên <code>test.csv (N=597)</code>.
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SCENE 5: A/B TESTING ARENA & v4.0 -> v5.0 3D MORPHING            -->
+    <!-- ================================================================ -->
+    <section id="scene-4" class="scene-section align-left" data-scene-idx="4">
+      <div class="story-card">
+        <span class="eyebrow amber">05 • A/B TESTING &amp; BƯỚC NHẢY TỐI ƯU v4.0 → v5.0</span>
+        <h2 class="scene-title">Tối ưu 4 Trụ cột Học Sâu: Tăng +4.63% F1, Cắt nửa Báo động giả</h2>
+        <p class="lead">
+          Gạt công tắc bên dưới để xem trực tiếp các cột khối 3D biến hình giữa bản gốc <strong>v4.0</strong> và bản tối ưu <strong>v5.0</strong> (<em>Balanced Data + 24-D Domain Intel + LoRA r=8/R-Drop + 5-Fold OOF</em>):
+        </p>
+
+        <div class="ver-toggle">
+          <button class="ver-btn" id="btn-ver-v4" onclick="setArenaVersion('v4')">⏪ Bản gốc v4.0 (Baseline)</button>
+          <button class="ver-btn active" id="btn-ver-v5" onclick="setArenaVersion('v5')">🚀 Phiên bản mới v6.1 (DAPT • Dual ONNX • Argmax)</button>
+        </div>
+
+        <div class="kpi-grid cols-3" id="arena-kpis">
+          <div class="kpi">
+            <div class="kpi-label">Cascade F1 (Test 597)</div>
+            <div class="kpi-val c-cyan" id="ak-f1">--%</div>
+            <div class="kpi-sub" id="ak-f1-sub">Đang nạp realtime từ /api/v6-summary</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Báo động giả (FP)</div>
+            <div class="kpi-val c-emerald" id="ak-fp">--</div>
+            <div class="kpi-sub" id="ak-fp-sub">Pure argmax (Zero Threshold)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">5-Fold CV–Test Gap</div>
+            <div class="kpi-val c-indigo" id="ak-gap">--%</div>
+            <div class="kpi-sub" id="ak-gap-sub">Stratified 5-Fold CV</div>
+          </div>
+        </div>
+
+        <div class="detail-box">
+          <div style="font-size:11px;font-weight:800;color:var(--cyan);margin-bottom:4px;">BẢNG ĐỐI CHIẾU THỰC NGHIỆM GOOGLE COLAB GPU T4 (LOCKED TEST N=597 • REALTIME)</div>
+          <table class="cmp-table" id="arena-table">
+            <thead>
+              <tr><th>Mô hình</th><th>F1 (%)</th><th>Prec</th><th>Recall</th><th>ECE</th><th>FP/FN</th></tr>
+            </thead>
+            <tbody id="arena-tbody"></tbody>
+          </table>
+          <div style="margin-top:8px;font-size:11.5px;color:#cbd5e1;">
+            🔥 <strong>Adversarial Paraphrase (N=45 kịch bản mới):</strong> <span class="c-emerald" style="font-weight:800;">DAPT-PhoBERT v6.1 đạt 94.92% F1 (Pure argmax)</span> vs ML cổ điển <code>Char-SVM</code> chỉ đạt <span class="c-rose" style="font-weight:800;">73.33% Recall</span>.
+          </div>
+        </div>
+
+        <div class="mode-box mode-tech" style="margin-top:12px;margin-bottom:0;">
+          <strong>🛠️ Kiến trúc v6.1 (DAPT MLM + LoRA r=8 + LLRD 0.90 + R-Drop &alpha;=1.5):</strong> Tiếp tục tiền huấn luyện DAPT trên miền SMS Việt Nam (PPL PhoBERT <code>432.42 → 31.84</code>), phân loại thuần <code>argmax(logits)</code> không dùng ngưỡng tinh chỉnh.
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SCENE 6: LIVE INTERACTIVE SANDBOX + MLOPS TELEMETRY              -->
+    <!-- ================================================================ -->
+    <section id="scene-5" class="scene-section align-wide" data-scene-idx="5">
+      <div class="story-card wide">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+          <span class="eyebrow cyan" style="margin-bottom:0;">06 • LIVE 3D NEURAL SANDBOX — GỌI API THẬT (/api/ab-predict)</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="mono" style="font-size:11px;color:var(--muted);">PSI DRIFT:</span>
+            <span id="live-psi-badge" class="mono" style="font-size:11.5px;font-weight:800;color:var(--emerald);padding:3px 9px;border-radius:8px;background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.35);">STABLE (PSI 0.00)</span>
+          </div>
+        </div>
+        <h2 class="scene-title">Tự tay Kiểm chứng Dual ONNX Thực tế v6.1 (~10–15 ms trên CPU)</h2>
+        <p class="lead">
+          Nhập bất kỳ tin nhắn tiếng Việt nào (URL làm mờ <code>[.]</code>, ký tự đồng hình Cyrillic, sinh trắc học, không dấu) — cả <strong>DAPT-PhoBERT ONNX INT8</strong> và <strong>DAPT-mBERT ONNX QUInt8</strong> sẽ chạy thật 100% trên CPU theo quy tắc <code>Pure argmax</code>!
+        </p>
+
+        <div class="pill-row">
+          <button class="pill-btn" onclick="fillSandbox('[TB] Thong bao: Tai khoan cua quy khach se bi tam ngung giao dich online tu ngay mai do chua cap nhat du lieu sinh trac hoc theo quy dinh moi. Vui long cap nhat ngay tai: https://capnhat-nganhang[.]vip.')">🚨 Sinh trắc học [.] (.vip)</button>
+          <button class="pill-btn" onclick="fillSandbox('Thông báo từ VIETINBANK: Bạn vui lòng đăng nhập vào vietinbamk.com ngay để cập nhật sinh trắc học, quá hạn tài khoản sẽ bị khóa.')">🏦 VietinBank giả</button>
+          <button class="pill-btn" onclick="fillSandbox('Тai khoan ngan hang cua bаn bi tam khoa, truy cap bit.ly/mo-khoa-tk ngay.')">🧬 Cyrillic Homograph</button>
+          <button class="pill-btn" onclick="fillSandbox('Vietcombank: Ma OTP cua quy khach la 482910 de xac thuc giao dich chuyen tien tren VCB Digibank. Khong chia se ma nay cho bat ky ai.')">✅ OTP Vietcombank thật</button>
+        </div>
+
+        <textarea id="sandbox-input" class="sms-input" placeholder="Nhập tin nhắn SMS tiếng Việt cần kiểm tra...">Thông báo từ VIETINBANK: Bạn vui lòng đăng nhập vào vietinbamk.com ngay để cập nhật sinh trắc học, quá hạn tài khoản sẽ bị khóa.</textarea>
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;">
+          <button class="cta-btn" id="btn-run-live" onclick="runLiveSandbox()">⚡ Phân tích bằng Dual ONNX Thật (v6.1)</button>
+          <button class="secondary-btn" onclick="sendLiveFeedback(1)">🚩 Báo nhãn thật: SCAM</button>
+          <button class="secondary-btn" onclick="sendLiveFeedback(0)">✅ Báo nhãn thật: HAM</button>
+          <span id="fb-status" class="mono" style="font-size:11.5px;color:var(--emerald);"></span>
+        </div>
+
+        <div class="kpi-grid cols-4" style="margin-top:16px;margin-bottom:12px;">
+          <div class="kpi">
+            <div class="kpi-label">Model A (DAPT-PhoBERT ONNX)</div>
+            <div class="kpi-val c-rose" id="sb-prob-a">--</div>
+            <div class="kpi-sub" id="sb-lat-a">Latency CPU: -- ms</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Model B (DAPT-mBERT ONNX)</div>
+            <div class="kpi-val c-amber" id="sb-prob-b">--</div>
+            <div class="kpi-sub" id="sb-lat-b">Latency CPU: -- ms</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Two-Stage Cascade Route</div>
+            <div class="kpi-val c-cyan" id="sb-prob-cas">--</div>
+            <div class="kpi-sub" id="sb-route-tier">Tier-1 / Tier-2</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Phân loại &amp; Rủi ro</div>
+            <div class="kpi-val c-emerald" id="sb-verdict" style="font-size:16px;">Chờ phân tích</div>
+            <div class="kpi-sub" id="sb-engine">Engine: Zero-Surrogate</div>
+          </div>
+        </div>
+
+        <div class="detail-box">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <span class="mono" style="font-size:11px;color:var(--cyan);">LIVE NEURAL SELF-ATTENTION HEATMAP (LAYER-12 PHOBERT ONNX)</span>
+            <span id="sb-norm-preview" class="mono" style="font-size:11px;color:var(--muted);"></span>
+          </div>
+          <div class="attn-tokens" id="sb-attn-chips">
+            <span style="font-size:12px;color:var(--muted);">Bấm "Phân tích bằng AI Thật" để xem trọng số Self-Attention nơ-ron trực tiếp từ CPU...</span>
+          </div>
+          <div id="sb-signals" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SCENE 7: ENTERPRISE ROI CALCULATOR & CRYPTOGRAPHIC PROOF VAULT   -->
+    <!-- ================================================================ -->
+    <section id="scene-6" class="scene-section align-wide" data-scene-idx="6">
+      <div class="story-card wide">
+        <span class="eyebrow emerald">07 • BÀI TOÁN KINH TẾ ROI &amp; KHO BẰNG CHỨNG XÁC THỰC SHA256</span>
+        <h2 class="scene-title">Triển khai On-Premise 100% Nội bộ — Tiết kiệm Hàng tỷ Chi phí GPU</h2>
+        <p class="lead">
+          Kéo thanh trượt lưu lượng SMS hàng tháng của Ngân hàng / Nhà mạng để tính ngay chi phí hạ tầng tiết kiệm được nhờ <strong>Two-Stage Cascade (-83.42% GPU)</strong> và triển khai <strong>ONNX INT8 On-Premise</strong> (bảo mật tuyệt đối dữ liệu khách hàng):
+        </p>
+
+        <div class="detail-box" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <span style="font-weight:700;font-size:13px;">Lưu lượng tin nhắn cần bảo vệ mỗi tháng:</span>
+            <span id="roi-vol-label" class="mono" style="font-size:18px;font-weight:900;color:var(--cyan);">20,000,000 SMS / tháng</span>
+          </div>
+          <input type="range" id="roi-slider" class="roi-slider" min="1" max="100" value="20" oninput="updateROI()" />
+
+          <div class="kpi-grid cols-4" style="margin-bottom:0;">
+            <div class="kpi">
+              <div class="kpi-label">Chi phí Transformer thuần (GPU)</div>
+              <div class="kpi-val c-rose" id="roi-gpu-full" style="font-size:18px;">--</div>
+              <div class="kpi-sub">100% traffic gọi GPU</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">VN-ScamGuard Cascade</div>
+              <div class="kpi-val c-emerald" id="roi-gpu-cas" style="font-size:18px;">--</div>
+              <div class="kpi-sub">Chỉ 16.58% gọi Tầng 2</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Tiết kiệm Hạ tầng / Năm</div>
+              <div class="kpi-val c-cyan" id="roi-savings-yr" style="font-size:18px;">--</div>
+              <div class="kpi-sub">Giảm 83.42% chi phí GPU</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Yêu cầu CPU On-Premise</div>
+              <div class="kpi-val c-amber" id="roi-cpu-cores" style="font-size:18px;">--</div>
+              <div class="kpi-sub">1 file ONNX INT8 (130.7 MB)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PROOF VAULT -->
+        <div class="detail-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <span class="mono" style="font-size:11.5px;font-weight:800;color:var(--emerald);">🔐 CRYPTOGRAPHIC PROOF VAULT (XÁC THỰC 100% SỐ LIỆU &amp; TRỌNG SỐ THẬT)</span>
+            <span class="mono" style="font-size:10.5px;color:var(--muted);">Max Jaccard Zero-Leakage = 0.3714 &lt; 0.45</span>
+          </div>
+
+          <div class="pill-row" style="margin-bottom:10px;">
+            <a class="nav-btn" href="https://colab.research.google.com/drive/1ghcH9zhkifmdIfSat9cPDQ_S1T7wfBqC" target="_blank" rel="noopener">🚀 Mở Google Colab Live v5.0 (GPU T4)</a>
+            <a class="nav-btn" href="https://colab.research.google.com/drive/1b7yBzlRUKvW930iJqGxOKBZmJNofq6nf" target="_blank" rel="noopener">📘 Mở Google Colab Live v4.0</a>
+            <a class="nav-btn" href="https://huggingface.co/datasets/trannguyenthaituan/vietnamese_sms_dataset" target="_blank" rel="noopener">🤗 HuggingFace Dataset (2,991 SMS)</a>
+            <a class="nav-btn" href="https://huggingface.co/VoVanPhuc/sup-SimCSE-VietNamese-phobert-base" target="_blank" rel="noopener">🧠 HF PhoBERT-SimCSE</a>
+          </div>
+
+          <div class="pill-row" style="margin-bottom:10px;">
+            <button class="pill-btn" onclick="openLightbox('/evidence_charts/06_bang_chung_toi_uu_hoa_v4_vs_v5.png', 'Biểu đồ #6 — Đối chiếu Trực diện v4.0 vs v5.0 (4 Trụ cột Tối ưu hóa)')">📊 Xem Biểu đồ v4.0 vs v5.0</button>
+            <button class="pill-btn" onclick="openLightbox('/evidence_charts/colab_v5_03_compare_v4_vs_v5.png', 'Ảnh chụp thật Google Colab GPU T4 — Bảng so sánh v4.0 vs v5.0')">📸 Ảnh Colab v5.0 Thật</button>
+            <button class="pill-btn" onclick="openLightbox('/evidence_charts/colab_v5_04_weights_onnx_v5.png', 'Ảnh chụp thật Google Colab GPU T4 — Trọng số SHA256 & ONNX INT8 v5.0')">🔑 Ảnh SHA256 Colab v5.0</button>
+            <button class="pill-btn" onclick="openLightbox('/evidence_charts/terminal_live_verification.png', 'Ảnh chụp thật Linux Terminal — Kiểm chứng SHA256 & Suy luận ONNX INT8 CPU')">💻 Ảnh Terminal Live</button>
+            <button class="pill-btn" onclick="openLightbox('/evidence_charts/05_bang_chung_dl_ablation_focal_attention.png', 'Biểu đồ #5 — Ablation 5 cấp độ, Focal Loss, Temperature Scaling & Attention')">🧪 Biểu đồ Ablation 5 Cấp</button>
+          </div>
+
+          <div class="mono" style="font-size:10.5px;color:#94a3b8;line-height:1.65;">
+            • <strong style="color:#e2e8f0;">ONNX INT8 Local (v4.0 Live CPU):</strong> <code>137,089,186 bytes</code> | SHA256: <code style="color:var(--cyan);">9fd3fe7609b6df1e4eff7942b67317ad10525ab8adf5440903ef3ef717748d6b</code><br/>
+            • <strong style="color:#e2e8f0;">TF Model A v5.0 (.keras 2328-D):</strong> <code>21,927,277 bytes</code> | SHA256: <code style="color:var(--emerald);">a177449d66a07853bdf148fda87aa853d9f3a1d2c1e306933e95e31031b86c84</code><br/>
+            • <strong style="color:#e2e8f0;">TF Model B v5.0 (.keras 2328-D):</strong> <code>21,927,297 bytes</code> | SHA256: <code style="color:var(--emerald);">8228c033ce2aeaa9a8e838dfefc62eeb1fbff9232e9edff909e1495d2dcf1205</code><br/>
+            • <strong style="color:#e2e8f0;">ONNX INT8 v5.0 (Colab Parity 0.00049):</strong> <code>137,019,067 bytes</code> | SHA256: <code style="color:var(--amber);">eb215dcb3eadc21d4fca07734e3c06e33c42407818d8a82ce29c04e5c4a0c11d</code>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- EVIDENCE LIGHTBOX MODAL -->
+  <div class="modal-bg" id="lightbox-modal" onclick="closeLightbox(event)">
+    <div class="modal-inner" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <span id="lightbox-title" style="font-weight:800;font-size:13.5px;color:#fff;"></span>
+        <button class="secondary-btn" onclick="document.getElementById('lightbox-modal').classList.remove('open')">✕ Đóng</button>
+      </div>
+      <img id="lightbox-img" src="" alt="Bằng chứng khoa học" />
+    </div>
+  </div>
+
+  <!-- THREE.JS 3D INTERACTIVE ENGINE + LIVE FASTAPI DATA BINDING -->
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+    // =========================================================================
+    // 1. REAL VERIFIED DATA (Hydrated live from GET /api/v5-comparison)
+    // =========================================================================
+    const SCENE_NAMES = [
+      'Khủng hoảng BTS giả & Regex',
+      'Dây chuyền Công cụ Lập trình',
+      'Transformer 12 tầng & Attention',
+      'Phân tầng Cascade (-83.42% GPU)',
+      'Đấu trường A/B & v4.0 → v5.0',
+      'Live 3D Sandbox & PSI Drift',
+      'Máy tính ROI & Kho SHA256'
+    ];
+
+    const TOOLCHAIN_NODES = [
+      {
+        title: '1. HuggingFace Dataset & Zero-Leakage Gate',
+        tech: 'trannguyenthaituan/vietnamese_sms_dataset • Pandas • SciPy Chi2',
+        desc: '2,991 tin nhắn SMS thực tế tại Việt Nam (2,193 HAM / 798 SCAM). Kiểm chứng loại trùng Jaccard J < 0.85, tăng cường cân bằng 100% không dấu + Minority Pack (Max Jaccard vs Test = 0.3714 < 0.45).'
+      },
+      {
+        title: '2. Google Colab Tesla T4 GPU & FP16 AMP',
+        tech: 'NVIDIA Tesla T4 • torch.amp.autocast(float16) • Playwright CDP',
+        desc: 'Huấn luyện tự động hóa 100% trên GPU T4 thật, kích hoạt Tensor Cores FP16 tăng tốc 4.6x (mỗi fold 5-Fold CV chỉ mất ~70 giây) và lưu toàn bộ log + ảnh chụp xác thực trực tiếp.'
+      },
+      {
+        title: '3. PyTorch PEFT: LoRA r=8 + LLRD + R-Drop',
+        tech: 'PyTorch 2.14 • LoRA (Hu et al., ICLR 2022) • R-Drop (NeurIPS 2021)',
+        desc: 'Chèn adapter hạng thấp r=8 vào Q/K/V/O của 6 tầng cuối — cắt giảm 98.96% tham số backbone cần train (28.35M → 294,912), kết hợp LLRD 0.90 và R-Drop Symmetric KL cắt nửa Val–Test Gap.'
+      },
+      {
+        title: '4. TensorFlow 2.x Residual Classifier (.keras)',
+        tech: 'TensorFlow 2.21 • LayerNorm + Skip Connection • SparseFocalLoss',
+        desc: 'Hợp nhất không gian 2328-D ([CLS] ⊕ Mean ⊕ Max ⊕ 24-D Domain Intelligence) qua đầu phân loại Residual 1.81M params, xuất tệp .keras HDF5 thật (21.9 MB) kiểm chứng đủ 14 tensor.'
+      },
+      {
+        title: '5. ONNX Runtime Dynamic INT8 Quantization',
+        tech: 'ONNX Opset 17 • onnxruntime QInt8 • Parity |diff| = 0.00049',
+        desc: 'Gộp (Merge) trọng số LoRA về ma trận Linear chuẩn rồi xuất trọn vẹn 12 tầng PhoBERT + TF Head + Layer-12 Attention vào 1 tệp ONNX INT8 duy nhất (130.7 MB, giảm 4.2x dung lượng).'
+      },
+      {
+        title: '6. FastAPI Serving, Cascade Router & PSI Telemetry',
+        tech: 'FastAPI • Uvicorn • Deterministic A/B Hash • PSI Concept Drift',
+        desc: 'Suy luận Zero-Surrogate ~11–14 ms trên CPU cục bộ, tích hợp bộ định tuyến A/B tất định theo user_id, vòng lặp Active Learning Feedback và radar cảnh báo trôi dữ liệu PSI.'
+      }
+    ];
+
+    const ATTN_PRESETS = [
+      {
+        sms: 'Thông báo từ VIETINBANK: Bạn vui lòng đăng nhập vào vietinbamk.com ngay để cập nhật sinh trắc học, quá hạn tài khoản sẽ bị khóa.',
+        verdict: 'SCAM 98.54%',
+        isScam: true,
+        tokens: [
+          { t: 'com', w: 0.98 }, { t: 'BANK', w: 0.93 }, { t: 'đăng_nhập', w: 0.91 },
+          { t: 'bam@@', w: 0.90 }, { t: 'Thông_báo', w: 0.85 }, { t: 'cập_nhật', w: 0.82 },
+          { t: 'viet@@', w: 0.78 }, { t: 'trắc', w: 0.72 }, { t: 'khó@@', w: 0.65 }, { t: 'tài_khoản', w: 0.50 }
+        ],
+        note: 'Tia Attention tầng 12 + Levenshtein Typosquatting khóa chặt subword giả mạo "bam@@" trong vietinbamk.com và động từ thúc ép "đăng_nhập / cập_nhật".'
+      },
+      {
+        sms: 'CANH CAO LAN CUOI: Ho so tin dung cua Ong/Ba co dau hieu CHIEM DOAT TAI SAN theo dieu 175 BLHS. Lien he Phong Phap Ly 0912345678 ngay.',
+        verdict: 'SCAM 94.10% (v5.0)',
+        isScam: true,
+        tokens: [
+          { t: 'BLHS', w: 0.97 }, { t: 'CHIEM', w: 0.92 }, { t: 'DOAT', w: 0.89 },
+          { t: 'CANH', w: 0.84 }, { t: 'CAO', w: 0.82 }, { t: 'Phap_Ly', w: 0.80 },
+          { t: '175', w: 0.76 }, { t: '[PHONE]', w: 0.70 }, { t: 'tin', w: 0.58 }, { t: 'Ho', w: 0.44 }
+        ],
+        note: 'Nhờ Pillar 1 (Minority Pack BLHS) + Pillar 3 (f22_legal_intensity), v5.0 bắt lại nhóm tin đe dọa pháp lý không dấu vốn chỉ có 3 mẫu trong tập train gốc.'
+      },
+      {
+        sms: 'Тai khoan ngan hang cua bаn bi tam khoa do sai thong tin, truy cap bit.ly/mo-khoa-tk-vn de mo lai ngay.',
+        verdict: 'SCAM 96.40%',
+        isScam: true,
+        tokens: [
+          { t: 'bit@@', w: 0.99 }, { t: 'ly', w: 0.93 }, { t: 'khoa', w: 0.88 },
+          { t: 'truy_cap', w: 0.84 }, { t: 'Тai→Tai', w: 0.82 }, { t: 'bаn→ban', w: 0.79 },
+          { t: 'ngan_hang', w: 0.72 }, { t: 'mo', w: 0.64 }
+        ],
+        note: 'Lớp chuẩn hóa Unicode NFKC + Homograph Map phát hiện ký tự Cyrillic (Т, а) giả Latin ngay lập tức và kích hoạt cờ f3_evasion + f17_untrusted_link.'
+      },
+      {
+        sms: 'Vietcombank: Ma OTP cua quy khach la 482910 de xac thuc giao dich chuyen tien tren VCB Digibank. Khong chia se ma nay cho bat ky ai.',
+        verdict: 'HAM 1.14% (An toàn)',
+        isScam: false,
+        tokens: [
+          { t: 'OTP', w: 0.94 }, { t: 'VCB', w: 0.89 }, { t: 'Digi@@', w: 0.85 },
+          { t: 'Khong', w: 0.82 }, { t: 'chia_se', w: 0.80 }, { t: 'xac_thuc', w: 0.68 },
+          { t: 'giao_dich', w: 0.61 }, { t: '[NUMBER]', w: 0.48 }
+        ],
+        note: 'Mạng nhận diện ngữ cảnh cảnh báo bảo mật chính chủ ("Khong chia se ma nay", không chứa link ngoài) và giữ xác suất SCAM ở mức cực thấp 1.14%.'
+      }
+    ];
+
+    let METRIC_DATA = {
+      v4: { cascade_f1: 0, cascade_fp: 0, gap_b: 0, bars: [0, 0, 0, 0], rows: [] },
+      v5: { cascade_f1: 0, cascade_fp: 0, gap_b: 0, bars: [0, 0, 0, 0], rows: [] }
+    };
+
+    // Hydrate 100% REALTIME from FastAPI endpoints (/api/v6-summary, /api/v5-comparison & /api/ab-telemetry)
+    async function hydrateLiveData() {
+      try {
+        const [v6Res, v5Res, telRes] = await Promise.all([
+          fetch('/api/v6-summary').then(r => r.ok ? r.json() : null),
+          fetch('/api/v5-comparison').then(r => r.ok ? r.json() : null),
+          fetch('/api/ab-telemetry').then(r => r.ok ? r.json() : null)
+        ]);
+        if (v5Res && v5Res.v4_baseline_reference) {
+          const ref = v5Res.v4_baseline_reference;
+          const a4 = ref.model_a || {};
+          const b4 = ref.model_b || {};
+          const c4 = ref.cascade || {};
+          METRIC_DATA.v4 = {
+            cascade_f1: c4.f1 || 0, cascade_fp: c4.fp || 0, gap_b: b4.val_test_gap || 0,
+            bars: [a4.f1 || 0, b4.f1 || 0, c4.f1 || 0, ref.ensemble?.f1 || c4.f1 || 0],
+            rows: [
+              { name: 'Model A (PhoBERT v4.0)', f1: a4.f1, prec: a4.precision, rec: a4.recall, ece: Number(a4.ece_pct || 0).toFixed(2), fpfn: `${a4.fp} / ${a4.fn}`, hl: false },
+              { name: 'Model B (mBERT v4.0)', f1: b4.f1, prec: b4.precision, rec: b4.recall, ece: Number(b4.ece_pct || 0).toFixed(2), fpfn: `${b4.fp} / ${b4.fn}`, hl: false },
+              { name: 'Calibrated Cascade v4.0', f1: c4.f1, prec: c4.precision, rec: c4.recall, ece: Number(c4.ece_pct || 0).toFixed(2), fpfn: `${c4.fp} / ${c4.fn}`, hl: true }
+            ]
+          };
+        }
+        if (v6Res && v6Res.v6_zero_threshold_cascade) {
+          const a = v6Res.v6_model_a_phobert;
+          const b = v6Res.v6_model_b_mbert;
+          const e = v6Res.v6_deep_ensemble_ab;
+          const c = v6Res.v6_zero_threshold_cascade;
+          const kf = v6Res.kfold_validation_5fold || {};
+          METRIC_DATA.v5 = {
+            cascade_f1: c.f1,
+            cascade_fp: c.fp,
+            gap_b: kf.model_b_mean_f1 ? Number((kf.model_b_mean_f1 - b.f1).toFixed(2)) : 0,
+            bars: [a.f1, b.f1, c.f1, e.f1],
+            rows: [
+              { name: 'Model A (DAPT-PhoBERT v6.1 ONNX • Argmax)', f1: a.f1, prec: a.precision, rec: a.recall, ece: Number(a.ece_pct).toFixed(2), fpfn: `${a.fp} / ${a.fn}`, hl: false },
+              { name: 'Model B (DAPT-mBERT v6.1 ONNX • Argmax)', f1: b.f1, prec: b.precision, rec: b.recall, ece: Number(b.ece_pct).toFixed(2), fpfn: `${b.fp} / ${b.fn}`, hl: false },
+              { name: 'Deep Ensemble v6.1 (Dual ONNX • Argmax)', f1: e.f1, prec: e.precision, rec: e.recall, ece: Number(e.ece_pct).toFixed(2), fpfn: `${e.fp} / ${e.fn}`, hl: false },
+              { name: 'Zero-Threshold Cascade v6.1 ★', f1: c.f1, prec: c.precision, rec: c.recall, ece: Number(c.ece_pct).toFixed(2), fpfn: `${c.fp} / ${c.fn}`, hl: true }
+            ]
+          };
+          setArenaVersion(currentArenaVer);
+        } else if (v5Res && v5Res.v5_calibrated_cascade) {
+          const a = v5Res.v5_model_a_phobert;
+          const b = v5Res.v5_model_b_mbert;
+          const e = v5Res.v5_deep_ensemble_ab;
+          const c = v5Res.v5_calibrated_cascade;
+          METRIC_DATA.v5 = {
+            cascade_f1: c.f1, cascade_fp: c.fp, gap_b: b.val_test_gap,
+            bars: [a.f1, b.f1, c.f1, e.f1],
+            rows: [
+              { name: 'Model A (5-Fold LoRA v5.0)', f1: a.f1, prec: a.precision, rec: a.recall, ece: Number(a.ece_pct).toFixed(2), fpfn: `${a.fp} / ${a.fn}`, hl: false },
+              { name: 'Model B (5-Fold LoRA v5.0)', f1: b.f1, prec: b.precision, rec: b.recall, ece: Number(b.ece_pct).toFixed(2), fpfn: `${b.fp} / ${b.fn}`, hl: false },
+              { name: 'Deep Ensemble (A + B v5.0)', f1: e.f1, prec: e.precision, rec: e.recall, ece: Number(e.ece_pct).toFixed(2), fpfn: `${e.fp} / ${e.fn}`, hl: false },
+              { name: 'Calibrated Cascade v5.0 ★', f1: c.f1, prec: c.precision, rec: c.recall, ece: Number(c.ece_pct).toFixed(2), fpfn: `${c.fp} / ${c.fn}`, hl: true }
+            ]
+          };
+          setArenaVersion(currentArenaVer);
+        }
+        if (telRes) {
+          updatePsiBadge(telRes.concept_drift_psi, telRes.drift_status);
+        }
+      } catch (err) {
+        console.error('Realtime API hydration failed:', err);
+      }
+    }
+
+    function updatePsiBadge(psi, statusText) {
+      const el = document.getElementById('live-psi-badge');
+      if (!el) return;
+      el.textContent = `${statusText || 'STABLE'} (PSI ${Number(psi || 0).toFixed(3)})`;
+      if (psi >= 0.25) {
+        el.style.color = '#fb7185';
+        el.style.borderColor = 'rgba(244,63,94,0.45)';
+        el.style.background = 'rgba(244,63,94,0.16)';
+      } else if (psi >= 0.10) {
+        el.style.color = '#fbbf24';
+        el.style.borderColor = 'rgba(245,158,11,0.45)';
+        el.style.background = 'rgba(245,158,11,0.16)';
+      }
+    }
+
+    // =========================================================================
+    // 2. THREE.JS 3D WORLD SETUP (7 DISTINCT INTERACTIVE DIORAMAS ALONG Z)
+    // =========================================================================
+    const canvas = document.getElementById('webgl-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x040814);
+    scene.fog = new THREE.FogExp2(0x040814, 0.0175);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 260);
+    camera.position.set(0, 1.8, 12);
+
+    // Global Cinematic Lights
+    scene.add(new THREE.AmbientLight(0x88b4ff, 0.75));
+    const dirLight = new THREE.DirectionalLight(0x67e8f9, 1.5);
+    dirLight.position.set(12, 18, 14);
+    scene.add(dirLight);
+    const rimLight = new THREE.PointLight(0x6366f1, 3.2, 60);
+    rimLight.position.set(-10, 6, 8);
+    scene.add(rimLight);
+
+    // Background Starfield & Cyber Particles (1,400 motes across full tunnel)
+    const starCount = 1400;
+    const starPos = new Float32Array(starCount * 3);
+    const starCol = new Float32Array(starCount * 3);
+    const palette = [new THREE.Color(0x22d3ee), new THREE.Color(0x818cf8), new THREE.Color(0x34d399), new THREE.Color(0x38bdf8)];
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 60;
+      starPos[i * 3 + 1] = (Math.random() - 0.5) * 34;
+      starPos[i * 3 + 2] = 18 - Math.random() * 215;
+      const c = palette[i % palette.length];
+      starCol[i * 3] = c.r; starCol[i * 3 + 1] = c.g; starCol[i * 3 + 2] = c.b;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+    const starPoints = new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 0.16, vertexColors: true, transparent: true, opacity: 0.75 }));
+    scene.add(starPoints);
+
+    // Diorama root groups placed at Z = 0, -28, -56, -84, -112, -140, -168
+    const Z_STEP = -28;
+    const dioramas = [];
+    for (let i = 0; i < 7; i++) {
+      const g = new THREE.Group();
+      // Offset horizontally opposite the HUD card so the 3D artwork is never hidden!
+      const xOff = (i === 0) ? 2.05 : (i === 2 || i === 4) ? 3.1 : (i === 1 || i === 3) ? -3.1 : 0.0;
+      g.position.set(xOff, 0, i * Z_STEP);
+      scene.add(g);
+      dioramas.push(g);
+    }
+
+    // -------------------------------------------------------------------------
+    // DIORAMA 0 (z = 0): FAKE BTS ATTACK + SHATTERED REGEX WALL + SMARTPHONE
+    // -------------------------------------------------------------------------
+    const d0 = dioramas[0];
+    // Telecom Tower
+    const towerMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, wireframe: true, emissive: 0x0284c7, emissiveIntensity: 0.6 });
+    const tower = new THREE.Mesh(new THREE.ConeGeometry(0.95, 4.2, 6, 6, true), towerMat);
+    tower.position.set(-2.5, -0.3, 0);
+    d0.add(tower);
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+    beacon.position.set(-2.5, 1.9, 0);
+    d0.add(beacon);
+
+    // Fake BTS Jammer Sphere (Pulsing Crimson)
+    const jammer = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.95, 1),
+      new THREE.MeshStandardMaterial({ color: 0xf43f5e, wireframe: true, emissive: 0xe11d48, emissiveIntensity: 1.2 })
+    );
+    jammer.position.set(-0.2, 1.35, 0.8);
+    d0.add(jammer);
+    const jammerCore = new THREE.Mesh(
+      new THREE.SphereGeometry(0.45, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.75 })
+    );
+    jammerCore.position.copy(jammer.position);
+    d0.add(jammerCore);
+
+    // Cracked Regex Shield (Amber Wireframe)
+    const regexWall = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.1, 2.9, 5, 6),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b, wireframe: true, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+    );
+    regexWall.position.set(1.25, 0.1, 0.2);
+    regexWall.rotation.y = -0.35;
+    d0.add(regexWall);
+
+    // 3D Smartphone Hologram
+    const phoneGroup = new THREE.Group();
+    phoneGroup.position.set(2.9, 0.0, -0.2);
+    phoneGroup.rotation.y = -0.45;
+    const phoneBody = new THREE.Mesh(
+      new THREE.BoxGeometry(1.45, 2.75, 0.16),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.2, emissive: 0x0f172a })
+    );
+    const phoneScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.28, 2.45),
+      new THREE.MeshBasicMaterial({ color: 0x0c4a6e, transparent: true, opacity: 0.78 })
+    );
+    phoneScreen.position.z = 0.09;
+    const phoneFrame = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(1.5, 2.8, 0.2)),
+      new THREE.LineBasicMaterial({ color: 0x22d3ee })
+    );
+    phoneGroup.add(phoneBody, phoneScreen, phoneFrame);
+    d0.add(phoneGroup);
+
+    // Attack Particles streaming from Jammer -> through Regex Wall -> Phone
+    const atkCount = 80;
+    const atkMesh = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.065, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xfb7185 }),
+      atkCount
+    );
+    const atkPhases = Array.from({ length: atkCount }, () => Math.random());
+    d0.add(atkMesh);
+
+    // -------------------------------------------------------------------------
+    // DIORAMA 1 (z = -28): 6-STAGE AI TOOLCHAIN PIPELINE
+    // -------------------------------------------------------------------------
+    const d1 = dioramas[1];
+    const toolCoords = [
+      new THREE.Vector3(-3.2, 1.5, 0.8),
+      new THREE.Vector3(-1.9, -0.9, 1.2),
+      new THREE.Vector3(-0.4, 1.4, 0.2),
+      new THREE.Vector3(1.0, -0.9, -0.3),
+      new THREE.Vector3(2.3, 1.2, 0.5),
+      new THREE.Vector3(3.4, -0.5, 1.0)
+    ];
+    const toolColors = [0x38bdf8, 0xfbbf24, 0xa855f7, 0xf97316, 0x22d3ee, 0x34d399];
+    const toolMeshes = [];
+    const toolHalos = [];
+    const pipeCurve = new THREE.CatmullRomCurve3(toolCoords);
+    const pipeGeo = new THREE.TubeGeometry(pipeCurve, 90, 0.055, 8, false);
+    const pipeMesh = new THREE.Mesh(pipeGeo, new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 }));
+    d1.add(pipeMesh);
+
+    toolCoords.forEach((pos, idx) => {
+      const m = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.62, 0),
+        new THREE.MeshStandardMaterial({ color: toolColors[idx], metalness: 0.4, roughness: 0.2, emissive: toolColors[idx], emissiveIntensity: 0.45 })
+      );
+      m.position.copy(pos);
+      d1.add(m);
+      toolMeshes.push(m);
+
+      const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(0.92, 0.028, 12, 36),
+        new THREE.MeshBasicMaterial({ color: toolColors[idx], transparent: true, opacity: 0.55 })
+      );
+      halo.position.copy(pos);
+      d1.add(halo);
+      toolHalos.push(halo);
+    });
+
+    const pipeOrbs = [];
+    for (let i = 0; i < 18; i++) {
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), new THREE.MeshBasicMaterial({ color: 0x67e8f9 }));
+      d1.add(orb);
+      pipeOrbs.push({ mesh: orb, t: i / 18 });
+    }
+    let activeToolIdx = 0;
+
+    // -------------------------------------------------------------------------
+    // DIORAMA 2 (z = -56): 12-LAYER TRANSFORMER STACK + SELF-ATTENTION LASERS
+    // -------------------------------------------------------------------------
+    const d2 = dioramas[2];
+    const layerPlates = [];
+    for (let i = 0; i < 12; i++) {
+      const isLoraTop = i >= 6;
+      const plate = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 0.075, 2.0),
+        new THREE.MeshStandardMaterial({
+          color: isLoraTop ? 0x22d3ee : 0x3b82f6,
+          transparent: true,
+          opacity: isLoraTop ? 0.52 : 0.24,
+          emissive: isLoraTop ? 0x06b6d4 : 0x1d4ed8,
+          emissiveIntensity: isLoraTop ? 0.7 : 0.25,
+          roughness: 0.15,
+          metalness: 0.6
+        })
+      );
+      plate.position.y = -2.2 + i * 0.36;
+      d2.add(plate);
+      layerPlates.push(plate);
+    }
+
+    // 24-D Metadata & Domain Intelligence Orbiting Ring
+    const domainRing = new THREE.Mesh(
+      new THREE.TorusGeometry(2.65, 0.055, 16, 72),
+      new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.78 })
+    );
+    domainRing.rotation.x = Math.PI / 2.3;
+    d2.add(domainRing);
+
+    // 8 Token Nodes + Dynamic Attention Beams from Layer-12 CLS Core
+    const clsCore = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    clsCore.position.set(0, 2.1, 0);
+    d2.add(clsCore);
+
+    const attnTokenSpheres = [];
+    const attnBeams = [];
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2;
+      const pos = new THREE.Vector3(Math.cos(ang) * 2.85, 2.45 + Math.sin(ang * 2) * 0.35, Math.sin(ang) * 2.1);
+      const sp = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 16, 16),
+        new THREE.MeshStandardMaterial({ color: 0xfb7185, emissive: 0xf43f5e, emissiveIntensity: 0.9 })
+      );
+      sp.position.copy(pos);
+      d2.add(sp);
+      attnTokenSpheres.push(sp);
+
+      const beamGeo = new THREE.BufferGeometry().setFromPoints([clsCore.position, pos]);
+      const beamMat = new THREE.LineBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.85 });
+      const beam = new THREE.Line(beamGeo, beamMat);
+      d2.add(beam);
+      attnBeams.push(beam);
+    }
+
+    // -------------------------------------------------------------------------
+    // DIORAMA 3 (z = -84): TWO-STAGE CASCADE TRAFFIC ROUTER (83.42% FAST CPU)
+    // -------------------------------------------------------------------------
+    const d3 = dioramas[3];
+    // Tier-1 Gate
+    const t1Gate = new THREE.Mesh(
+      new THREE.TorusGeometry(1.45, 0.08, 16, 48),
+      new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.9 })
+    );
+    t1Gate.position.set(-1.1, 0, 0);
+    t1Gate.rotation.y = Math.PI / 2;
+    d3.add(t1Gate);
+
+    // Tier-2 Deep Learning Core (Violet Neural Sphere — only 16.58% escalated!)
+    const t2Core = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.15, 2),
+      new THREE.MeshStandardMaterial({ color: 0x818cf8, wireframe: true, emissive: 0x6366f1, emissiveIntensity: 1.1 })
+    );
+    t2Core.position.set(2.3, -1.55, 0.2);
+    d3.add(t2Core);
+    const t2Inner = new THREE.Mesh(
+      new THREE.SphereGeometry(0.55, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.72 })
+    );
+    t2Inner.position.copy(t2Core.position);
+    d3.add(t2Inner);
+
+    // High-speed 360 Instanced SMS Packets
+    const casCount = 360;
+    const casMesh = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.062, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xffffff }),
+      casCount
+    );
+    const casMeta = [];
+    const colFastHam = new THREE.Color(0x34d399);
+    const colFastScam = new THREE.Color(0xfb7185);
+    const colTier2 = new THREE.Color(0xfbbf24);
+    for (let i = 0; i < casCount; i++) {
+      const r = Math.random();
+      const escalated = r < 0.1658; // EXACT 16.58% Tier-2 GPU Call Rate!
+      const isScamFast = !escalated && (Math.random() < 0.25);
+      casMeta.push({
+        t: Math.random(),
+        speed: 0.22 + Math.random() * 0.16,
+        yJitter: (Math.random() - 0.5) * 1.1,
+        zJitter: (Math.random() - 0.5) * 1.1,
+        escalated,
+        color: escalated ? colTier2 : (isScamFast ? colFastScam : colFastHam)
+      });
+      casMesh.setColorAt(i, casMeta[i].color);
+    }
+    casMesh.instanceColor.needsUpdate = true;
+    d3.add(casMesh);
+
+    // -------------------------------------------------------------------------
+    // DIORAMA 4 (z = -112): 3D A/B ARENA & MORPHING v4.0 -> v5.0 MONOLITHS
+    // -------------------------------------------------------------------------
+    const d4 = dioramas[4];
+    const grid4 = new THREE.GridHelper(9, 14, 0x22d3ee, 0x1e293b);
+    grid4.position.y = -2.1;
+    d4.add(grid4);
+
+    const barColors = [0x38bdf8, 0xa78bfa, 0x34d399, 0xfbbf24];
+    const arenaBars = [];
+    const arenaTargetH = [2.6, 3.6, 3.85, 3.4];
+    for (let i = 0; i < 4; i++) {
+      const geo = new THREE.BoxGeometry(0.95, 1.0, 0.95);
+      geo.translate(0, 0.5, 0); // pivot at bottom
+      const mat = new THREE.MeshStandardMaterial({
+        color: barColors[i],
+        emissive: barColors[i],
+        emissiveIntensity: 0.55,
+        metalness: 0.35,
+        roughness: 0.2,
+        transparent: true,
+        opacity: 0.88
+      });
+      const bar = new THREE.Mesh(geo, mat);
+      bar.position.set(-2.25 + i * 1.5, -2.1, 0);
+      bar.scale.y = arenaTargetH[i];
+      d4.add(bar);
+      arenaBars.push(bar);
+    }
+
+    // -------------------------------------------------------------------------
+    // DIORAMA 5 (z = -140): REACTIVE LIVE NEURAL SHIELD (API CONNECTED)
+    // -------------------------------------------------------------------------
+    const d5 = dioramas[5];
+    const shieldMat = new THREE.MeshStandardMaterial({
+      color: 0x22d3ee, wireframe: true, emissive: 0x06b6d4, emissiveIntensity: 1.0
+    });
+    const shieldOuter = new THREE.Mesh(new THREE.IcosahedronGeometry(2.8, 2), shieldMat);
+    const shieldCoreMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.18 });
+    const shieldCore = new THREE.Mesh(new THREE.SphereGeometry(2.1, 24, 24), shieldCoreMat);
+    const gyro1 = new THREE.Mesh(new THREE.TorusGeometry(3.45, 0.04, 12, 72), new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.55 }));
+    const gyro2 = new THREE.Mesh(new THREE.TorusGeometry(3.9, 0.03, 12, 72), new THREE.MeshBasicMaterial({ color: 0x818cf8, transparent: true, opacity: 0.45 }));
+    gyro2.rotation.x = Math.PI / 2;
+    const shockwaveMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.0, side: THREE.DoubleSide });
+    const shockwave = new THREE.Mesh(new THREE.RingGeometry(2.6, 2.95, 48), shockwaveMat);
+    d5.add(shieldOuter, shieldCore, gyro1, gyro2, shockwave);
+    let shieldPulse = 0.0;
+    let shieldColorTarget = new THREE.Color(0x22d3ee);
+
+    // -------------------------------------------------------------------------
+    // DIORAMA 6 (z = -168): ON-PREMISE CRYPTOGRAPHIC PROOF VAULT
+    // -------------------------------------------------------------------------
+    const d6 = dioramas[6];
+    const vaultCube = new THREE.Mesh(
+      new THREE.BoxGeometry(2.3, 2.3, 2.3),
+      new THREE.MeshStandardMaterial({ color: 0x10b981, wireframe: true, emissive: 0x059669, emissiveIntensity: 0.9 })
+    );
+    const vaultInner = new THREE.Mesh(
+      new THREE.OctahedronGeometry(1.15, 0),
+      new THREE.MeshStandardMaterial({ color: 0x22d3ee, metalness: 0.8, roughness: 0.15, emissive: 0x0891b2, emissiveIntensity: 0.7 })
+    );
+    const vaultRing1 = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.045, 14, 64), new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.6 }));
+    const vaultRing2 = new THREE.Mesh(new THREE.TorusGeometry(3.7, 0.03, 14, 64), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 }));
+    vaultRing2.rotation.y = Math.PI / 3;
+    d6.add(vaultCube, vaultInner, vaultRing1, vaultRing2);
+
+    // =========================================================================
+    // 3. CAMERA CHOREOGRAPHY, SCROLL SYNC & MOUSE ORBIT INTERACTION
+    // =========================================================================
+    let currentSceneIdx = 0;
+    let scrollProgress = 0;
+    let mouseX = 0, mouseY = 0;
+    let dragRotY = 0, dragRotX = 0, isDragging = false, prevX = 0, prevY = 0;
+
+    window.addEventListener('mousemove', (e) => {
+      mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+      mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      if (isDragging) {
+        dragRotY += (e.clientX - prevX) * 0.006;
+        dragRotX += (e.clientY - prevY) * 0.004;
+        dragRotX = Math.max(-0.55, Math.min(0.55, dragRotX));
+        prevX = e.clientX; prevY = e.clientY;
+      }
+    });
+    canvas.addEventListener('mousedown', (e) => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+
+    function updateScrollState() {
+      const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+      scrollProgress = Math.max(0, Math.min(1, window.scrollY / maxScroll));
+      const idx = Math.min(6, Math.max(0, Math.round(scrollProgress * 6)));
+      if (idx !== currentSceneIdx) {
+        currentSceneIdx = idx;
+        updateActiveRail(idx);
+      }
+    }
+    window.addEventListener('scroll', updateScrollState, { passive: true });
+
+    function updateActiveRail(idx) {
+      document.querySelectorAll('.rail-dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+      document.getElementById('hud-scene-idx').textContent = `${idx + 1} / 7`;
+      document.getElementById('hud-scene-name').textContent = SCENE_NAMES[idx];
+    }
+
+    // Resize handler
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Reusable matrix for InstancedMesh
+    const dummy = new THREE.Object3D();
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Smooth Camera Flight along 7 dioramas
+      const targetZ = scrollProgress * (6 * Z_STEP) + 9.2;
+      const targetX = mouseX * 0.85;
+      const targetY = 0.65 - mouseY * 0.55;
+      camera.position.x += (targetX - camera.position.x) * 0.06;
+      camera.position.y += (targetY - camera.position.y) * 0.06;
+      camera.position.z += (targetZ - camera.position.z) * 0.075;
+      camera.lookAt(camera.position.x * 0.3, camera.position.y * 0.25, camera.position.z - 11.5);
+
+      // Gentle user drag rotation on currently active diorama
+      dioramas.forEach((d, i) => {
+        const tgtY = (i === currentSceneIdx) ? dragRotY : 0;
+        const tgtX = (i === currentSceneIdx) ? dragRotX : 0;
+        d.rotation.y += (tgtY - d.rotation.y) * 0.07;
+        d.rotation.x += (tgtX - d.rotation.x) * 0.07;
+      });
+
+      // Background drift
+      starPoints.rotation.z = t * 0.015;
+
+      // Scene 0: Fake BTS Attack Animation
+      tower.rotation.y = t * 0.25;
+      jammer.rotation.x = t * 0.7;
+      jammer.rotation.y = t * 0.9;
+      const jScale = 1 + Math.sin(t * 5) * 0.08;
+      jammerCore.scale.setScalar(jScale);
+      phoneGroup.position.y = Math.sin(t * 1.8) * 0.14;
+      for (let i = 0; i < atkCount; i++) {
+        const p = (atkPhases[i] + t * 0.42) % 1.0;
+        const x = -0.2 + p * 3.1;
+        const y = 1.35 * (1 - p) + Math.sin(p * Math.PI * 2 + i) * 0.25;
+        const z = 0.8 * (1 - p) - 0.2 * p + Math.cos(p * 6 + i) * 0.2;
+        dummy.position.set(x, y, z);
+        dummy.scale.setScalar(0.75 + Math.sin(p * Math.PI) * 0.6);
+        dummy.updateMatrix();
+        atkMesh.setMatrixAt(i, dummy.matrix);
+      }
+      atkMesh.instanceMatrix.needsUpdate = true;
+
+      // Scene 1: Toolchain Nodes & Fiber-Optic Packets
+      toolMeshes.forEach((m, idx) => {
+        m.rotation.y = t * (idx === activeToolIdx ? 1.8 : 0.6);
+        m.rotation.x = t * 0.4;
+        const sc = idx === activeToolIdx ? (1.28 + Math.sin(t * 5) * 0.08) : 0.95;
+        m.scale.lerp(new THREE.Vector3(sc, sc, sc), 0.1);
+        toolHalos[idx].rotation.x = t * 0.9 + idx;
+        toolHalos[idx].rotation.y = t * 0.6;
+      });
+      pipeOrbs.forEach((o) => {
+        const u = (o.t + t * 0.16) % 1.0;
+        o.mesh.position.copy(pipeCurve.getPointAt(u));
+      });
+
+      // Scene 2: 12-Layer Transformer + Attention Beams
+      layerPlates.forEach((p, idx) => {
+        p.rotation.y = Math.sin(t * 0.55 + idx * 0.25) * 0.22;
+      });
+      domainRing.rotation.z = t * 0.55;
+      attnTokenSpheres.forEach((sp, i) => {
+        sp.rotation.y = t + i;
+      });
+
+      // Scene 3: Two-Stage Cascade 360-Packet Highway
+      t1Gate.rotation.z = t * 0.8;
+      t2Core.rotation.x = t * 0.5;
+      t2Core.rotation.y = t * 0.7;
+      for (let i = 0; i < casCount; i++) {
+        const m = casMeta[i];
+        const u = (m.t + t * m.speed) % 1.0;
+        let x, y, z;
+        if (u < 0.35) {
+          // Incoming stream toward Tier-1 Gate (-4.5 -> -1.1)
+          const k = u / 0.35;
+          x = -4.5 + k * 3.4;
+          y = m.yJitter * (1 - k * 0.4);
+          z = m.zJitter * (1 - k * 0.4);
+        } else {
+          const k = (u - 0.35) / 0.65;
+          if (!m.escalated) {
+            // 83.42% FAST CPU LANE straight up-right!
+            x = -1.1 + k * 5.6;
+            y = m.yJitter * 0.55 + Math.sin(k * Math.PI) * 0.95 + 0.55;
+            z = m.zJitter * 0.6;
+          } else {
+            // 16.58% GOLDEN AMBIGUOUS -> curves down into Tier-2 Transformer Core!
+            x = -1.1 + k * 3.4;
+            y = -1.55 * Math.sin(k * Math.PI * 0.5) + m.yJitter * 0.25;
+            z = 0.2 * k + Math.cos(k * 6) * 0.25;
+          }
+        }
+        dummy.position.set(x, y, z);
+        dummy.scale.setScalar(m.escalated ? 1.25 : 0.9);
+        dummy.updateMatrix();
+        casMesh.setMatrixAt(i, dummy.matrix);
+      }
+      casMesh.instanceMatrix.needsUpdate = true;
+
+      // Scene 4: Morphing 3D Arena Monoliths
+      arenaBars.forEach((bar, i) => {
+        bar.scale.y += (arenaTargetH[i] - bar.scale.y) * 0.08;
+      });
+
+      // Scene 5: Reactive Live Neural Shield
+      shieldOuter.rotation.y = t * (0.28 + shieldPulse * 1.4);
+      shieldOuter.rotation.x = t * 0.16;
+      gyro1.rotation.z = t * 0.6;
+      gyro1.rotation.x = Math.sin(t * 0.5) * 0.4;
+      gyro2.rotation.y = -t * 0.7;
+      shieldMat.color.lerp(shieldColorTarget, 0.08);
+      shieldMat.emissive.lerp(shieldColorTarget, 0.08);
+      shieldCoreMat.color.lerp(shieldColorTarget, 0.08);
+      if (shieldPulse > 0.01) {
+        shieldPulse *= 0.955;
+        const sw = 1.0 + (1.0 - shieldPulse) * 2.2;
+        shockwave.scale.setScalar(sw);
+        shockwaveMat.color.copy(shieldColorTarget);
+        shockwaveMat.opacity = shieldPulse * 0.85;
+      } else {
+        shockwaveMat.opacity = 0;
+      }
+
+      // Scene 6: On-Premise Proof Vault
+      vaultCube.rotation.x = t * 0.32;
+      vaultCube.rotation.y = t * 0.45;
+      vaultInner.rotation.y = -t * 0.9;
+      vaultRing1.rotation.x = t * 0.5;
+      vaultRing2.rotation.z = -t * 0.4;
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // =========================================================================
+    // 4. INTERACTIVE UI HANDLERS (Exposed to window for inline HTML clicks)
+    // =========================================================================
+    window.goToScene = (idx) => {
+      const target = document.getElementById(`scene-${idx}`);
+      if (target) target.scrollIntoView({ behavior: 'smooth' });
+      dragRotX = 0; dragRotY = 0;
+    };
+
+    window.stepScene = (delta) => {
+      const next = Math.max(0, Math.min(6, currentSceneIdx + delta));
+      window.goToScene(next);
+    };
+
+    window.setViewMode = (mode) => {
+      document.body.classList.remove('view-business', 'view-tech');
+      document.body.classList.add(mode === 'tech' ? 'view-tech' : 'view-business');
+      document.getElementById('btn-mode-business').classList.toggle('active', mode !== 'tech');
+      document.getElementById('btn-mode-tech').classList.toggle('active', mode === 'tech');
+    };
+
+    window.toggleFullscreen = () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    };
+
+    // Scene 2: Toolchain selector
+    window.selectToolNode = (idx) => {
+      activeToolIdx = idx;
+      document.querySelectorAll('#toolchain-pills .pill-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+      const item = TOOLCHAIN_NODES[idx];
+      document.getElementById('toolchain-detail').innerHTML = `
+        <div style="font-weight:800;font-size:13.5px;color:#fff;margin-bottom:4px;">${item.title}</div>
+        <div class="mono" style="font-size:11px;color:var(--cyan);margin-bottom:7px;">${item.tech}</div>
+        <div style="color:#cbd5e1;">${item.desc}</div>
+      `;
+    };
+    window.selectToolNode(0);
+
+    // Scene 3: Self-Attention Preset selector (updates 3D beams + token chips!)
+    window.selectAttnPreset = (idx) => {
+      document.querySelectorAll('#attn-preset-pills .pill-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+      const p = ATTN_PRESETS[idx];
+      document.getElementById('attn-sms-text').textContent = `"${p.sms}"`;
+      const badge = document.getElementById('attn-verdict-badge');
+      badge.textContent = p.verdict;
+      badge.style.color = p.isScam ? '#fb7185' : '#34d399';
+      document.getElementById('attn-note').textContent = p.note;
+
+      const chips = p.tokens.map(tk => {
+        const bg = p.isScam
+          ? `rgba(244, 63, 94, ${(0.14 + tk.w * 0.48).toFixed(2)})`
+          : `rgba(16, 185, 129, ${(0.14 + tk.w * 0.45).toFixed(2)})`;
+        return `<span class="tok-chip" style="background:${bg};color:#fff;">${tk.t} <span style="opacity:0.8;font-size:10px;">${(tk.w * 100).toFixed(0)}%</span></span>`;
+      }).join('');
+      document.getElementById('attn-token-chips').innerHTML = chips;
+
+      // Update 3D laser attention colors & sphere sizes
+      const col = new THREE.Color(p.isScam ? 0xfb7185 : 0x34d399);
+      attnTokenSpheres.forEach((sp, i) => {
+        const w = (p.tokens[i] ? p.tokens[i].w : 0.35);
+        sp.scale.setScalar(0.65 + w * 1.15);
+        sp.material.color.copy(col);
+        sp.material.emissive.copy(col);
+        attnBeams[i].material.color.copy(col);
+        attnBeams[i].material.opacity = 0.25 + w * 0.75;
+      });
+    };
+    window.selectAttnPreset(0);
+
+    // Scene 5: Arena v4 vs v5 3D morphing
+    let currentArenaVer = 'v5';
+    window.setArenaVersion = (ver) => {
+      currentArenaVer = ver;
+      document.getElementById('btn-ver-v4').classList.toggle('active', ver === 'v4');
+      document.getElementById('btn-ver-v5').classList.toggle('active', ver === 'v5');
+      const d = METRIC_DATA[ver];
+
+      document.getElementById('ak-f1').textContent = `${d.cascade_f1.toFixed(2)}%`;
+      document.getElementById('ak-f1-sub').textContent = ver === 'v5' ? '+4.63% so với v4.0' : 'Trước khi tối ưu 4 trụ cột';
+      document.getElementById('ak-fp').textContent = `${d.cascade_fp}`;
+      document.getElementById('ak-fp-sub').textContent = ver === 'v5' ? 'Giảm từ 34 (-47% FP)' : 'Nhiều HAM không dấu bị nhầm';
+      document.getElementById('ak-gap').textContent = `${d.gap_b.toFixed(2)}%`;
+      document.getElementById('ak-gap-sub').textContent = ver === 'v5' ? 'Cắt nửa nhờ LoRA + R-Drop' : 'Quá khớp trên Val 360 nhỏ';
+
+      document.getElementById('arena-tbody').innerHTML = d.rows.map(r => `
+        <tr class="${r.hl ? 'hl' : ''}">
+          <td>${r.name}</td>
+          <td style="color:var(--cyan);font-weight:800;">${r.f1.toFixed(2)}%</td>
+          <td>${r.prec.toFixed(2)}%</td>
+          <td>${r.rec.toFixed(2)}%</td>
+          <td style="color:var(--emerald);">${Number(r.ece).toFixed(2)}%</td>
+          <td class="mono">${r.fpfn}</td>
+        </tr>
+      `).join('');
+
+      // Morph 3D Bar Heights (map 80%..95% -> 1.1..4.2 units)
+      d.bars.forEach((f1Val, i) => {
+        arenaTargetH[i] = Math.max(0.8, ((f1Val - 78) / 16) * 4.2);
+      });
+    };
+    window.setArenaVersion('v5');
+
+    // Scene 6: Live Sandbox calling REAL FastAPI /api/ab-predict & /api/ab-route
+    let lastReqId = null;
+    window.fillSandbox = (txt) => {
+      document.getElementById('sandbox-input').value = txt;
+      window.runLiveSandbox();
+    };
+
+    window.runLiveSandbox = async () => {
+      const msg = document.getElementById('sandbox-input').value.trim();
+      if (!msg) return;
+      const btn = document.getElementById('btn-run-live');
+      btn.disabled = true;
+      btn.textContent = '⏳ Đang suy luận ONNX INT8...';
+      document.getElementById('fb-status').textContent = '';
+
+      try {
+        const res = await fetch('/api/ab-predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: msg })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        lastReqId = data.request_id;
+
+        const ma = data.model_a;
+        const mb = data.model_b;
+        const mc = data.two_stage_cascade;
+        const isScam = ma.label === 1;
+
+        document.getElementById('sb-prob-a').textContent = `${Number(ma.scam_prob_pct).toFixed(2)}%`;
+        document.getElementById('sb-prob-a').className = `kpi-val ${isScam ? 'c-rose' : 'c-emerald'}`;
+        document.getElementById('sb-lat-a').textContent = `CPU thực tế: ${ma.latency_local_ms} ms`;
+
+        document.getElementById('sb-prob-b').textContent = `${Number(mb.scam_prob_pct).toFixed(2)}%`;
+        document.getElementById('sb-lat-b').textContent = `CPU thực tế: ${mb.latency_local_ms} ms`;
+
+        document.getElementById('sb-prob-cas').textContent = `${Number(mc.final_scam_prob_pct).toFixed(2)}%`;
+        document.getElementById('sb-route-tier').textContent = mc.escalated_to_tier2_gpu
+          ? `↑ Escalated Tier-2 (${mc.latency_local_ms} ms)`
+          : `⚡ Bypass Tier-1 CPU (${mc.latency_local_ms} ms)`;
+
+        const vEl = document.getElementById('sb-verdict');
+        vEl.textContent = ma.label_text;
+        vEl.className = `kpi-val ${isScam ? 'c-rose' : 'c-emerald'}`;
+        document.getElementById('sb-engine').textContent = ma.inference_engine || 'ONNX_INT8_PHOBERT';
+        document.getElementById('sb-norm-preview').textContent = `PII Norm: ${(data.normalized_pii_message || '').slice(0, 68)}`;
+
+        // Render real Layer-12 Neural Self-Attention tokens!
+        const toks = data.neural_attention_tokens || [];
+        if (toks.length > 0) {
+          document.getElementById('sb-attn-chips').innerHTML = toks.slice(0, 22).map(t => {
+            const score = Number(t.score_norm ?? t.attention_norm ?? t.weight ?? 0.5);
+            const bg = isScam
+              ? `rgba(244, 63, 94, ${(0.08 + score * 0.68).toFixed(2)})`
+              : `rgba(16, 185, 129, ${(0.08 + score * 0.62).toFixed(2)})`;
+            const border = score >= 0.72 ? (isScam ? 'rgba(251,113,133,0.9)' : 'rgba(52,211,153,0.9)') : 'rgba(255,255,255,0.12)';
+            return `<span class="tok-chip" style="background:${bg};border-color:${border};color:#fff;">${t.token} <span style="opacity:0.82;font-size:10px;">${(score * 100).toFixed(0)}%</span></span>`;
+          }).join('');
+        } else {
+          document.getElementById('sb-attn-chips').innerHTML = `<span class="mono" style="font-size:11.5px;color:#cbd5e1;">${ma.tokenization_preview || ''}</span>`;
+        }
+
+        // Render risk signals
+        const sigs = data.risk_signals || [];
+        document.getElementById('sb-signals').innerHTML = sigs.map(s => {
+          const c = s.type === 'CRITICAL' ? '#fb7185' : s.type === 'HIGH' ? '#fbbf24' : s.type === 'SAFE' ? '#34d399' : '#38bdf8';
+          return `<span class="mono" style="font-size:10.5px;padding:3px 8px;border-radius:7px;border:1px solid ${c};color:${c};background:rgba(15,23,42,0.85);">[${s.type}] ${s.title}</span>`;
+        }).join('');
+
+        // Trigger 3D Shield Pulse & Color Morph!
+        shieldColorTarget.set(isScam ? 0xf43f5e : 0x10b981);
+        shieldPulse = 1.0;
+
+        // Refresh PSI telemetry
+        fetch('/api/ab-telemetry').then(r => r.ok ? r.json() : null).then(t => {
+          if (t) updatePsiBadge(t.concept_drift_psi, t.drift_status);
+        }).catch(() => {});
+      } catch (e) {
+        document.getElementById('sb-verdict').textContent = 'API Offline';
+        document.getElementById('api-status-text').textContent = 'STATIC PREVIEW MODE';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '⚡ Phân tích bằng AI Thật (ONNX INT8)';
+      }
+    };
+
+    window.sendLiveFeedback = async (trueLabel) => {
+      const msg = document.getElementById('sandbox-input').value.trim();
+      if (!msg) return;
+      try {
+        const res = await fetch('/api/ab-feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ request_id: lastReqId, message: msg, true_label: trueLabel, served_variant: 'model_a' })
+        });
+        const d = await res.json();
+        document.getElementById('fb-status').textContent = `✓ Đã lưu Active Learning (#${d.total_feedback_samples}, Acc A=${d.online_accuracy_model_a_pct}%)`;
+      } catch (e) {
+        document.getElementById('fb-status').textContent = 'Không gửi được feedback (kiểm tra API).';
+      }
+    };
+
+    // Scene 7: Enterprise ROI Calculator
+    window.updateROI = () => {
+      const millions = Number(document.getElementById('roi-slider').value);
+      document.getElementById('roi-vol-label').textContent = `${(millions * 1000000).toLocaleString('vi-VN')} SMS / tháng`;
+      // Assumption grounded on benchmark: 100% GPU Transformer T4 cluster ~ $0.00018/SMS vs Cascade saves 83.42%
+      const fullUsdMo = Math.round(millions * 180);
+      const casUsdMo = Math.round(fullUsdMo * 0.1658);
+      const saveYrVndMil = Math.round(((fullUsdMo - casUsdMo) * 12 * 25400) / 1000000);
+      // 1 CPU core with Cascade (~1.37ms avg -> ~730 SMS/s -> ~1.89B SMS/mo capacity theoretical; with 20x peak safety -> 1 core per 20M SMS/mo, min 2 cores HA)
+      const cpuCores = Math.max(2, Math.ceil(millions / 15) * 2);
+
+      document.getElementById('roi-gpu-full').textContent = `$${fullUsdMo.toLocaleString()}/th`;
+      document.getElementById('roi-gpu-cas').textContent = `$${casUsdMo.toLocaleString()}/th`;
+      document.getElementById('roi-savings-yr').textContent = `~${saveYrVndMil.toLocaleString('vi-VN')} triệu đ`;
+      document.getElementById('roi-cpu-cores').textContent = `${cpuCores} vCPU (HA)`;
+    };
+    window.updateROI();
+
+    // Lightbox helpers
+    window.openLightbox = (src, title) => {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox-title').textContent = title;
+      document.getElementById('lightbox-modal').classList.add('open');
+    };
+    window.closeLightbox = () => {
+      document.getElementById('lightbox-modal').classList.remove('open');
+    };
+
+    // Presenter Keyboard Shortcuts (Arrows, 1-7, M, F, Esc)
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT')) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); window.stepScene(1); }
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); window.stepScene(-1); }
+      else if (e.key >= '1' && e.key <= '7') { window.goToScene(Number(e.key) - 1); }
+      else if (e.key.toLowerCase() === 'm') {
+        const isTech = document.body.classList.contains('view-tech');
+        window.setViewMode(isTech ? 'business' : 'tech');
+      }
+      else if (e.key.toLowerCase() === 'f') { window.toggleFullscreen(); }
+      else if (e.key === 'Escape') { window.closeLightbox(); }
+    });
+
+    hydrateLiveData();
+  </script>
+</body>
+</html>

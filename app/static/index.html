@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VN-ScamGuard AI v6.1 — Dịch vụ Phát hiện Tin nhắn Lừa đảo Tiếng Việt &amp; Dashboard A/B Testing</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #0b1120; color: #e2e8f0; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .glass-card { background: rgba(30, 41, 59, 0.78); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.16); }
+    .tab-active { background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%); color: #ffffff; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.35); }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #0f172a; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP HEADER -->
+  <header class="border-b border-slate-800 bg-slate-900/90 sticky top-0 z-40 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center shadow-lg shadow-indigo-500/30 font-extrabold text-xl text-white">
+          🛡️
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-extrabold tracking-tight text-white">VN-ScamGuard AI</h1>
+            <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">TensorFlow 2.x + Colab Ready</span>
+            <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Evidence-First</span>
+          </div>
+          <p class="text-xs text-slate-400">Dịch vụ Phát hiện Tin nhắn Lừa đảo Tiếng Việt • A/B Testing: <strong class="text-indigo-300">TF-PhoBERT-base (A)</strong> vs <strong class="text-amber-300">TF-mBERT-base (B)</strong></p>
+        </div>
+      </div>
+
+      <!-- NAVIGATION TABS -->
+      <nav class="flex flex-wrap items-center gap-1.5 bg-slate-950/80 p-1.5 rounded-xl border border-slate-800">
+        <button onclick="switchTab('tab-evidence')" id="btn-tab-evidence" class="tab-btn tab-active px-3.5 py-2 rounded-lg text-xs font-bold transition-all">
+          1. 📊 Bằng chứng Thực nghiệm (Trước khi đề xuất)
+        </button>
+        <button onclick="switchTab('tab-playground')" id="btn-tab-playground" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all">
+          2. ⚡ Suy luận & Live A/B Testing
+        </button>
+        <button onclick="switchTab('tab-dashboard')" id="btn-tab-dashboard" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all">
+          3. 📈 Dashboard So sánh A/B (N=597)
+        </button>
+        <button onclick="switchTab('tab-references')" id="btn-tab-references" class="tab-btn px-3.5 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all">
+          4. 📚 Kho Tài liệu & Đối chiếu Bằng chứng
+        </button>
+        <a href="/pitch-3d" class="px-3.5 py-2 rounded-lg text-xs font-extrabold text-white bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 shadow-lg shadow-cyan-500/25 transition-all">
+          🧊 Trình chiếu 3D (Three.js)
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: BẰNG CHỨNG KHOA HỌC & SỐ LIỆU THỰC NGHIỆM (EVIDENCE-FIRST)    -->
+    <!-- =================================================================== -->
+    <section id="tab-evidence" class="space-y-6">
+      <div class="glass-card rounded-2xl p-6 border-l-4 border-l-indigo-500">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">Phương pháp luận Khoa học (Evidence-First Methodology)</span>
+            <h2 class="text-xl font-extrabold text-white mt-1">Chứng minh bằng Số liệu Thực tế & Biểu đồ trước khi Đưa ra Phương pháp</h2>
+            <p class="text-sm text-slate-300 mt-1">
+              Mỗi quyết định thiết kế (Từ bỏ chặn theo SĐT/Luật từ khóa &rarr; Chọn <code class="text-indigo-300">max_length=128</code> &rarr; Chọn Pre-trained Transformer trên TensorFlow &rarr; Thiết lập A/B Testing giữa <strong>PhoBERT</strong> và <strong>mBERT</strong>) đều được chứng minh bằng số liệu kiểm định thống kê trên <strong>2,991 tin nhắn SMS thực tế tại Việt Nam</strong> (<code class="text-indigo-300">REF-01</code> đến <code class="text-indigo-300">REF-05</code>).
+            </p>
+          </div>
+          <div class="flex gap-3 shrink-0">
+            <div class="bg-slate-900/90 px-4 py-2.5 rounded-xl border border-slate-700 text-center">
+              <div class="text-xs text-slate-400">Tổng mẫu SMS thực tế</div>
+              <div class="text-xl font-extrabold text-white">2,991</div>
+              <div class="text-[11px] text-emerald-400">2,193 HAM • 798 SCAM</div>
+            </div>
+            <div class="bg-slate-900/90 px-4 py-2.5 rounded-xl border border-slate-700 text-center">
+              <div class="text-xs text-slate-400">Kiểm thử Độc lập</div>
+              <div class="text-xl font-extrabold text-indigo-400">597</div>
+              <div class="text-[11px] text-slate-400">Jaccard J &lt; 0.85</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 EVIDENCE CHARTS GRID -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Evidence 1: Google Colab EDA & Chi-Square Output -->
+        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2.5 py-1 rounded-md bg-blue-500/20 text-blue-300 text-xs font-bold border border-blue-500/30">Ảnh xác thực #1 • Google Colab GPU T4 (Cell 2 Zero-Leakage & AutoTokenizer)</span>
+              <a href="/evidence_charts/colab_live_02_eda_output.png" target="_blank" class="text-xs text-indigo-400 hover:underline">🔍 Xem ảnh gốc Colab</a>
+            </div>
+            <h3 class="text-base font-bold text-white">1. Chia 3 Tập Độc lập (<code class="text-indigo-300">2,034 / 360 / 597</code>) & Đếm Subword Thật bằng <code class="text-indigo-300">AutoTokenizer</code></h3>
+            <p class="text-xs text-slate-300 mt-1 mb-3">
+              Ảnh chụp trực tiếp từ Google Colab chia <strong>2,991 SMS thực tế</strong> (<code class="text-blue-300">REF-02</code>) thành <strong>Sub-Train (2,034) / Val (360) / Khóa kín Test (597 - Zero Leakage)</strong>. Đếm bằng <code class="text-indigo-300">AutoTokenizer</code> thật: <code class="text-indigo-300">max_length=128</code> bao phủ <strong>93.61% (PhoBERT fastBPE, P99=167)</strong> và <strong>86.09% (mBERT WordPiece, P99=189)</strong>, chứng minh tách từ tiếng Việt nén token hiệu quả hơn.
+            </p>
+          </div>
+          <img src="/evidence_charts/colab_live_02_eda_output.png" alt="Ảnh chụp Google Colab Cell 2 EDA" class="rounded-xl border border-slate-700 w-full cursor-pointer hover:opacity-95 transition" onclick="openImageModal(this.src)" />
+        </div>
+
+        <!-- Evidence 2: Google Colab Fine-tuning Pre-trained Backbones -->
+        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30">Ảnh xác thực #2 • Google Colab GPU T4 (Cell 3 Ceteris Paribus Fine-tuning)</span>
+              <a href="/evidence_charts/colab_live_03_backbone_ft.png" target="_blank" class="text-xs text-indigo-400 hover:underline">🔍 Xem ảnh gốc Colab</a>
+            </div>
+            <h3 class="text-base font-bold text-white">2. Đối chứng Công bằng (<code class="text-emerald-300">Ceteris Paribus</code>) & Counterfactual Accent-Stripping</h3>
+            <p class="text-xs text-slate-300 mt-1 mb-3">
+              Ảnh chụp quá trình Fine-tune công bằng 100% trên GPU T4 (<code class="text-emerald-300">REF-03, REF-04</code>): Cả <strong>PhoBERT (134,998,272 params)</strong> và <strong>mBERT (177,853,440 params)</strong> cùng mở khóa <strong>Top-4 Layers, 3 Epochs, lr=2e-5</strong> trên tập Sub-Train tăng cường không dấu (2,034 &rarr; 2,646 mẫu), chọn checkpoint theo <code class="text-emerald-300">val_loss (N=360)</code>.
+            </p>
+          </div>
+          <img src="/evidence_charts/colab_live_03_backbone_ft.png" alt="Ảnh chụp Google Colab Cell 3 Fine-tuning" class="rounded-xl border border-slate-700 w-full cursor-pointer hover:opacity-95 transition" onclick="openImageModal(this.src)" />
+        </div>
+
+        <!-- Evidence 3: Google Colab TensorFlow 2.x Training & 5-Level Ablation -->
+        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2.5 py-1 rounded-md bg-indigo-500/20 text-indigo-300 text-xs font-bold border border-indigo-500/30">Ảnh xác thực #3 • Google Colab GPU T4 (Cell 4 Focal Loss, ECE & Ablation 5 Cấp độ)</span>
+              <a href="https://colab.research.google.com/drive/1b7yBzlRUKvW930iJqGxOKBZmJNofq6nf" target="_blank" class="text-xs text-emerald-400 hover:underline">🔗 Mở Colab Live</a>
+            </div>
+            <h3 class="text-base font-bold text-white">3. TensorFlow 2.x (<code class="text-indigo-300">Cross-Entropy vs Focal Loss &gamma;=2</code>), Temperature Scaling &amp; Ablation</h3>
+            <p class="text-xs text-slate-300 mt-1 mb-3">
+              Ảnh chụp trực tiếp Cell 4 trên Google Colab GPU T4: Huấn luyện mạng Residual Head (<strong>1,818,210 tham số</strong>), hiệu chuẩn <strong>Temperature Scaling</strong> (Model A T*=1.6222, giảm Val ECE từ 2.44% &rarr; 1.91%) và chạy đầy đủ <strong>Bảng Cắt bỏ 5 Cấp độ</strong> trên <code>test.csv (N=597)</code>.
+            </p>
+          </div>
+          <img src="/evidence_charts/colab_live_03_tf_training.png" alt="Ảnh chụp Google Colab Cell 4 TensorFlow Training & Ablation" class="rounded-xl border border-slate-700 w-full cursor-pointer hover:opacity-95 transition" onclick="openImageModal(this.src)" />
+        </div>
+
+        <!-- Evidence 4: Google Colab A/B Testing, Calibrated Cascade & Adversarial Paraphrase -->
+        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/30">Ảnh xác thực #4 • Google Colab GPU T4 (Cell 5 A/B, Cascade & Adversarial N=45)</span>
+              <a href="/evidence_charts/colab_live_04_final_results.png" target="_blank" class="text-xs text-indigo-400 hover:underline">🔍 Xem ảnh gốc Colab</a>
+            </div>
+            <h3 class="text-base font-bold text-white">4. Kết quả Tập Test (<code class="text-amber-300">N=597</code>), Zero-Leakage Cascade &amp; Adversarial Paraphrase (<code class="text-amber-300">N=45</code>)</h3>
+            <p class="text-xs text-slate-300 mt-1 mb-3">
+              Trên <code>test.csv</code>: <strong>Model A (Focal)</strong> đạt F1 <strong>86.31%</strong> (CE: 85.89%), <strong>Model B (mBERT)</strong> đạt F1 <strong>87.72%</strong> (@0.50: 89.29%, McNemar p=0.4576); <strong>Cascade</strong> đạt F1 <strong>86.73%</strong>, <strong>ECE thấp nhất 4.28%</strong>, tiết kiệm <strong>80.07% GPU</strong> (1.44ms). Trên <strong>30 kịch bản lừa đảo viết mới</strong>, <strong>TF-PhoBERT đạt Recall 100.0% (F1 90.91%)</strong> vượt xa <strong>Char-SVM (73.33% / 81.48%)</strong>!
+            </p>
+          </div>
+          <img src="/evidence_charts/colab_live_04_final_results.png" alt="Ảnh chụp Google Colab Cell 5 A/B Testing & Adversarial" class="rounded-xl border border-slate-700 w-full cursor-pointer hover:opacity-95 transition" onclick="openImageModal(this.src)" />
+        </div>
+
+        <!-- Evidence 5: Google Colab Explainability (Self-Attention + Grad*Input) & ONNX INT8 -->
+        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2.5 py-1 rounded-md bg-teal-500/20 text-teal-300 text-xs font-bold border border-teal-500/30">Ảnh xác thực #5 • Google Colab (Cell 6 Attention/Grad Attribution & ONNX INT8)</span>
+              <a href="/evidence_charts/colab_live_05_saved_weights.png" target="_blank" class="text-xs text-indigo-400 hover:underline">🔍 Xem ảnh gốc Colab</a>
+            </div>
+            <h3 class="text-base font-bold text-white">5. Giải thích <code class="text-teal-300">Self-Attention + Grad×Input</code> &amp; Xuất <code class="text-teal-300">ONNX INT8 (130.7 MB)</code></h3>
+            <p class="text-xs text-slate-300 mt-1 mb-3">
+              Trích xuất trọng số chú ý thật trên token (<code>bam@@</code>, <code>bit@@</code>, <code>OTP</code>, <code>VCB</code>), kiểm chứng sai số Parity Mirror vs TF <code>.keras</code> chỉ <strong>0.0033</strong>, và xuất trọn bộ 12 tầng PhoBERT + TF Head thành <code>phobert_scam_end2end_int8.onnx</code> (SHA256 <code>9fd3fe76...</code>) chạy trực tiếp tại Local CPU (~11ms, Zero Surrogate).
+            </p>
+          </div>
+          <img src="/evidence_charts/colab_live_05_saved_weights.png" alt="Ảnh chụp Google Colab Cell 6 Explainability & ONNX INT8" class="rounded-xl border border-slate-700 w-full cursor-pointer hover:opacity-95 transition" onclick="openImageModal(this.src)" />
+        </div>
+
+        <!-- Evidence 6: Terminal Verification Screenshot -->
+        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="px-2.5 py-1 rounded-md bg-rose-500/20 text-rose-300 text-xs font-bold border border-rose-500/30">Ảnh xác thực #6 • Terminal Xác thực SHA256 (.keras + ONNX INT8) & Live API</span>
+              <a href="/evidence_charts/terminal_live_verification.png" target="_blank" class="text-xs text-indigo-400 hover:underline">🔍 Xem ảnh gốc Terminal</a>
+            </div>
+            <h3 class="text-base font-bold text-white">6. Xác thực SHA256 <code class="text-rose-300">.keras</code> &amp; <code class="text-rose-300">ONNX INT8</code> + Suy luận Adversarial Live trên Terminal</h3>
+            <p class="text-xs text-slate-300 mt-1 mb-3">
+              Ảnh chụp trực tiếp cửa sổ Terminal Linux xác thực <code>sha256sum</code> khớp 100% với Colab cho cả 3 tệp trọng số thật (<code>fc5843cd...</code>, <code>a4a92749...</code>, <code>9fd3fe76...</code>), kiểm chứng <code>zero_surrogate_model_a: true</code> và suy luận thời gian thực trên tin nhắn chưa từng xuất hiện.
+            </p>
+          </div>
+          <img src="/evidence_charts/terminal_live_verification.png" alt="Ảnh chụp Terminal xác thực trọng số v4.0" class="rounded-xl border border-slate-700 w-full cursor-pointer hover:opacity-95 transition" onclick="openImageModal(this.src)" />
+        </div>
+      </div>
+
+      <!-- Evidence 7 (Full-width): Deep Learning Defense Chart #5 -->
+      <div class="glass-card rounded-2xl p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-3">
+          <div>
+            <span class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30">Biểu đồ Bằng chứng Chuyên sâu #5 • Môn Học Sâu (v4.0)</span>
+            <h3 class="text-base font-bold text-white mt-1.5">Tổng hợp 4 Trụ cột Bảo vệ Môn Học Sâu: Ablation 5 Cấp độ, Adversarial Paraphrase, Temperature Scaling (ECE) &amp; Self-Attention Attribution</h3>
+          </div>
+          <div class="flex gap-3 text-xs shrink-0">
+            <a href="https://colab.research.google.com/drive/1b7yBzlRUKvW930iJqGxOKBZmJNofq6nf" target="_blank" class="px-3 py-1.5 rounded-lg bg-indigo-600/30 text-indigo-200 border border-indigo-500/40 hover:bg-indigo-600">🔗 Notebook Colab Live</a>
+            <a href="https://huggingface.co/VoVanPhuc/sup-SimCSE-VietNamese-phobert-base" target="_blank" class="px-3 py-1.5 rounded-lg bg-amber-600/30 text-amber-200 border border-amber-500/40 hover:bg-amber-600">🤗 Model A (HF)</a>
+            <a href="https://huggingface.co/datasets/trannguyenthaituan/vietnamese_sms_dataset" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-600/30 text-emerald-200 border border-emerald-500/40 hover:bg-emerald-600">📊 Dataset (HF)</a>
+          </div>
+        </div>
+        <img src="/evidence_charts/05_bang_chung_dl_ablation_focal_attention.png" alt="Biểu đồ 5: Ablation, Adversarial Paraphrase, ECE & Attention" class="rounded-xl border border-slate-700 w-full cursor-pointer hover:opacity-95 transition" onclick="openImageModal(this.src)" />
+      </div>
+
+      <!-- CHI-SQUARE HYPOTHESIS TABLE -->
+      <div class="glass-card rounded-2xl p-6">
+        <h3 class="text-base font-bold text-white mb-1">Bảng Kiểm định Thống kê Giả thuyết Ngôn ngữ học (&chi;&sup2; Contingency Tests trên N = 2,991 SMS)</h3>
+        <p class="text-xs text-slate-400 mb-4">Số liệu trích xuất trực tiếp từ tập dữ liệu gốc <code class="text-indigo-300">data/raw/full_dataset.csv</code> (2,193 HAM vs 798 SCAM) làm cơ sở thiết kế tiền xử lý và kiến trúc mô hình:</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-700 text-slate-300 bg-slate-900/60">
+                <th class="py-2.5 px-3">Đặc trưng Ngôn ngữ / Cấu trúc Tin nhắn</th>
+                <th class="py-2.5 px-3 text-right">Tỷ lệ trong HAM (Hợp lệ)</th>
+                <th class="py-2.5 px-3 text-right">Tỷ lệ trong SCAM (Lừa đảo)</th>
+                <th class="py-2.5 px-3 text-right">Thống kê &chi;&sup2;</th>
+                <th class="py-2.5 px-3 text-right">Giá trị p-value</th>
+                <th class="py-2.5 px-3">Ý nghĩa Thiết kế Phương pháp</th>
+              </tr>
+            </thead>
+            <tbody id="eda-hypothesis-tbody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: LIVE A/B TESTING PLAYGROUND (REAL-TIME SIDE-BY-SIDE INFER)   -->
+    <!-- =================================================================== -->
+    <section id="tab-playground" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left Column: Input & Preset Scenarios -->
+        <div class="lg:col-span-1 glass-card rounded-2xl p-5 space-y-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">Cổng Kiểm thử Thời gian thực</span>
+            <h2 class="text-lg font-extrabold text-white">Nhập Tin nhắn SMS để So sánh A/B</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Tin nhắn sẽ được định tuyến song song tới <strong>Model A (TF-PhoBERT-base)</strong>, <strong>Model B (TF-mBERT-base)</strong> và <strong>Two-Stage Cascade</strong>.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nội dung tin nhắn SMS tiếng Việt (Có dấu hoặc Không dấu):</label>
+            <textarea id="sms-input" rows="5" class="w-full rounded-xl bg-slate-950 border border-slate-700 p-3 text-sm text-white focus:outline-none focus:border-indigo-500" placeholder="Nhập nội dung tin nhắn cần kiểm tra lừa đảo...">[Ngân hàng VietinBank] Thông báo: Tài khoản của bạn vừa đăng nhập trên thiết bị lạ. Vui lòng xác thực ngay tại https://vietinbamk.com/xac-thuc để tránh bị khóa tài khoản.</textarea>
+          </div>
+
+          <button onclick="runLiveABPredict()" id="btn-run-ab" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-bold text-sm shadow-lg shadow-indigo-600/30 transition flex items-center justify-center gap-2">
+            <span>⚡ Chạy Suy luận Song song (Model A vs Model B & Cascade)</span>
+          </button>
+
+          <!-- Production Online A/B Traffic Router & Feedback Controls -->
+          <div class="p-3.5 rounded-xl bg-slate-950/90 border border-emerald-500/30 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-400">🚀 Production Online Router &amp; Feedback</span>
+              <span id="psi-drift-badge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300">PSI: 0.0000</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="route-user-id" type="text" value="user_vn_01" placeholder="User ID (hash routing)" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+              <select id="route-strategy" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                <option value="cascade">Two-Stage Cascade (76.9% GPU saved)</option>
+                <option value="ab_split">Online A/B Split (50/50 Hash)</option>
+              </select>
+            </div>
+            <button onclick="runOnlineRoute()" class="w-full py-2 rounded-lg bg-emerald-600/30 hover:bg-emerald-600 text-emerald-200 hover:text-white text-xs font-bold border border-emerald-500/40 transition">
+              🔀 Gọi /api/ab-route (Chỉ chạy đúng 1 nhánh được định tuyến)
+            </button>
+            <div id="online-route-result" class="text-[11px] text-slate-300 mono bg-slate-900/90 p-2 rounded border border-slate-800 hidden"></div>
+            <div class="flex items-center justify-between pt-1 border-t border-slate-800">
+              <span class="text-[11px] text-slate-400">Gửi nhãn thực tế (/api/ab-feedback):</span>
+              <div class="flex gap-1.5">
+                <button onclick="sendFeedback(1)" class="px-2 py-1 rounded bg-rose-600/30 hover:bg-rose-600 text-rose-200 text-[11px] font-bold">Báo là SCAM (1)</button>
+                <button onclick="sendFeedback(0)" class="px-2 py-1 rounded bg-blue-600/30 hover:bg-blue-600 text-blue-200 text-[11px] font-bold">Báo là HAM (0)</button>
+              </div>
+            </div>
+            <div id="feedback-status-box" class="text-[11px] text-amber-300 mono hidden"></div>
+          </div>
+
+          <!-- Preset Scenarios -->
+          <div class="pt-2 border-t border-slate-800">
+            <div class="text-xs font-bold text-slate-300 mb-2">📌 Chọn nhanh Kịch bản Thực tế từ Tập dữ liệu:</div>
+            <div class="space-y-1.5 max-h-60 overflow-y-auto custom-scroll pr-1" id="preset-buttons-container"></div>
+          </div>
+        </div>
+
+        <!-- Right Column: Side-by-Side Model A vs Model B Output -->
+        <div class="lg:col-span-2 space-y-5">
+          <!-- Side-by-Side Comparison Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- MODEL A CARD -->
+            <div class="glass-card rounded-2xl p-5 border-t-4 border-t-indigo-500 relative">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Model A • Primary (REF-03)</span>
+                  <h3 class="text-base font-extrabold text-white mt-1">TF-PhoBERT-base</h3>
+                  <p class="text-[11px] text-slate-400">vinai/phobert-base • 136.8M params • Word Seg + BPE</p>
+                </div>
+                <div class="text-right">
+                  <div class="text-[11px] text-slate-400">Colab T4 Latency</div>
+                  <div id="res-a-latency" class="text-sm font-bold text-emerald-400 mono">8.27 ms</div>
+                </div>
+              </div>
+
+              <div class="bg-slate-950/90 rounded-xl p-4 border border-slate-800 text-center my-3">
+                <div class="text-xs text-slate-400">Xác suất Tin nhắn Lừa đảo (Scam Probability)</div>
+                <div id="res-a-prob" class="text-4xl font-extrabold text-rose-400 my-1">--%</div>
+                <div id="res-a-badge" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">Đang chờ...</div>
+                <div class="w-full bg-slate-800 h-2.5 rounded-full mt-3 overflow-hidden">
+                  <div id="res-a-bar" class="bg-rose-500 h-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="text-xs font-semibold text-slate-300">Biểu diễn Tách từ ghép Tiếng Việt (Word Segmentation):</div>
+                <div id="res-a-tokens" class="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-indigo-200 mono break-words leading-relaxed"></div>
+              </div>
+            </div>
+
+            <!-- MODEL B CARD -->
+            <div class="glass-card rounded-2xl p-5 border-t-4 border-t-amber-500 relative">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">Model B • Challenger (REF-04)</span>
+                  <h3 class="text-base font-extrabold text-white mt-1">TF-mBERT-base</h3>
+                  <p class="text-[11px] text-slate-400">bert-base-multilingual-cased • 179.7M params • WordPiece</p>
+                </div>
+                <div class="text-right">
+                  <div class="text-[11px] text-slate-400">Colab T4 Latency</div>
+                  <div id="res-b-latency" class="text-sm font-bold text-amber-300 mono">8.85 ms</div>
+                </div>
+              </div>
+
+              <div class="bg-slate-950/90 rounded-xl p-4 border border-slate-800 text-center my-3">
+                <div class="text-xs text-slate-400">Xác suất Tin nhắn Lừa đảo (Scam Probability)</div>
+                <div id="res-b-prob" class="text-4xl font-extrabold text-amber-400 my-1">--%</div>
+                <div id="res-b-badge" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">Đang chờ...</div>
+                <div class="w-full bg-slate-800 h-2.5 rounded-full mt-3 overflow-hidden">
+                  <div id="res-b-bar" class="bg-amber-500 h-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="text-xs font-semibold text-slate-300">Biểu diễn Đa ngôn ngữ Không tách từ (Direct Subwords):</div>
+                <div id="res-b-tokens" class="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-amber-200 mono break-words leading-relaxed"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Two-Stage Cascade Banner -->
+          <div class="glass-card rounded-2xl p-4 border-l-4 border-l-emerald-500 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold text-emerald-400 uppercase">⚡ Kiến trúc Phân tầng Two-Stage Cascade (Tier-1 Char-SVM + Tier-2 TF-PhoBERT)</div>
+              <div id="res-cascade-summary" class="text-xs text-slate-300 mt-0.5">Đang chờ kết quả suy luận...</div>
+            </div>
+            <div id="res-cascade-badge" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">--</div>
+          </div>
+
+          <!-- Live Neural Self-Attention Heatmap (Real Layer-12 12-Head ONNX PhoBERT Output) -->
+          <div class="glass-card rounded-2xl p-5 border-l-4 border-l-violet-500">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold text-white">🧠 Bản đồ Nhiệt Self-Attention Học Sâu Thật (Layer-12 PhoBERT ONNX INT8 — Zero Surrogate)</h3>
+              <span id="res-engine-badge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/30">ONNX INT8</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mb-3">Độ đậm màu của từng subword token phản ánh trực tiếp trọng số chú ý từ token <code>[CLS]</code> trung bình trên 12 đầu chú ý (Attention Heads) ở tầng 12 của mạng Transformer thật:</p>
+            <div id="res-attention-heatmap" class="flex flex-wrap gap-1.5 p-3 rounded-xl bg-slate-950/90 border border-slate-800 min-h-[48px]"></div>
+          </div>
+
+          <!-- Explainable AI Risk Signals -->
+          <div class="glass-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-white">🔍 Phân tích Tín hiệu Cấu trúc & Giải thích Bổ trợ (Structural 16-D Risk Signals)</h3>
+              <span id="res-agreement-badge" class="text-xs font-bold px-2.5 py-1 rounded-md bg-slate-800 text-slate-300"></span>
+            </div>
+            <div id="res-signals-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          </div>
+
+          <!-- Live Telemetry Log -->
+          <div class="glass-card rounded-2xl p-5">
+            <h3 class="text-sm font-bold text-white mb-2">📡 Nhật ký Kiểm thử A/B Thời gian thực (Live A/B Telemetry Log)</h3>
+            <div class="overflow-x-auto max-h-52 custom-scroll">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-700 text-slate-400">
+                    <th class="py-2 px-2">Thời gian</th>
+                    <th class="py-2 px-2">Nội dung Tin nhắn</th>
+                    <th class="py-2 px-2 text-center">Model A (PhoBERT)</th>
+                    <th class="py-2 px-2 text-center">Model B (mBERT)</th>
+                    <th class="py-2 px-2 text-center">Đồng thuận</th>
+                  </tr>
+                </thead>
+                <tbody id="telemetry-tbody" class="divide-y divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: DASHBOARD SO SÁNH A/B TESTING & PHÂN TÍCH 597 MẪU TEST       -->
+    <!-- =================================================================== -->
+    <section id="tab-dashboard" class="hidden space-y-6">
+      <!-- Top KPI Summary Row (Hydrated 100% Realtime từ /api/v6-summary & /api/keras-weights-verify) -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="glass-card rounded-2xl p-4 border-l-4 border-l-indigo-500">
+          <div class="text-xs text-slate-400">F1-Score Locked Test (N=597 • Pure argmax v6.1)</div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span class="text-2xl font-extrabold text-indigo-400" id="kpi-f1-a">--%</span>
+            <span class="text-xs text-slate-400">Model B: <strong class="text-amber-400" id="kpi-f1-b">--%</strong></span>
+          </div>
+          <div class="text-[11px] text-emerald-400 mt-1" id="kpi-cas-sub">Cascade v6: Đang tải realtime...</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 border-l-4 border-l-emerald-500">
+          <div class="text-xs text-slate-400">Adversarial Paraphrase (N=45 • Pure argmax)</div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span class="text-2xl font-extrabold text-emerald-400" id="kpi-rec-a">--%</span>
+            <span class="text-xs text-slate-400">Model B: <strong class="text-indigo-300" id="kpi-adv-b">--%</strong></span>
+          </div>
+          <div class="text-[11px] text-slate-300 mt-1" id="kpi-oof-sub">5-Fold OOF: Đang tải realtime...</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 border-l-4 border-l-blue-500">
+          <div class="text-xs text-slate-400">Stratified 5-Fold CV (Mean ± Std • Argmax)</div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span class="text-2xl font-extrabold text-blue-400" id="kpi-p-val">--%</span>
+            <span class="text-xs text-slate-400" id="kpi-kfold-b">B: --%</span>
+          </div>
+          <div class="text-[11px] text-sky-300 mt-1" id="kpi-dapt-sub">DAPT Pre-training PPL: Đang tải realtime...</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 border-l-4 border-l-amber-500">
+          <div class="text-xs text-slate-400">Độ trễ GPU T4 Thật &amp; Cascade Savings</div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span class="text-2xl font-extrabold text-white" id="kpi-lat-cas">-- ms</span>
+            <span class="text-xs text-slate-400" id="kpi-lat-gpu">GPU T4: --</span>
+          </div>
+          <div class="text-[11px] text-emerald-400 mt-1" id="kpi-gpu-save">Đang tải realtime từ /api/v6-summary...</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="glass-card rounded-2xl p-5">
+          <h3 class="text-sm font-bold text-white mb-1">1. Biểu đồ So sánh 10 Phương pháp trên Tập Test Khóa kín (N=597 • v6.1 Pure argmax)</h3>
+          <p class="text-xs text-slate-400 mb-3">Tự động đọc realtime từ <code>/api/summary</code>: Từ Rule-based, Classical ML đến DAPT-PhoBERT v6.1, DAPT-mBERT v6.1, Deep Ensemble và Zero-Threshold Cascade</p>
+          <div class="h-72"><canvas id="chart-benchmark"></canvas></div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5">
+          <h3 class="text-sm font-bold text-white mb-1">2. So sánh Công bằng (Ceteris Paribus) Theo Từng Phân khúc Tin nhắn Thực tế (v6.1)</h3>
+          <p class="text-xs text-slate-400 mb-3">Đánh giá chi tiết hiệu năng trên từng phân khúc Có dấu, Không dấu (Unaccented GSM-7), Chứa URL và Giả mạo Ngân hàng</p>
+          <div class="h-72"><canvas id="chart-segments"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Detailed A/B Comparison Table (100% Realtime Hydrated từ /api/v6-summary & /api/keras-weights-verify) -->
+      <div class="glass-card rounded-2xl p-6">
+        <h3 class="text-base font-bold text-white mb-3">Bảng Đối chiếu Toàn diện v6.1 (DAPT Pre-training • Stratified 5-Fold CV • Dual Real ONNX • Pure argmax)</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-slate-700 bg-slate-900/70 text-slate-300">
+                <th class="py-2.5 px-3">Tiêu chí Đánh giá (Metric / Property)</th>
+                <th class="py-2.5 px-3 text-indigo-300 font-bold">Model A: DAPT-PhoBERT v6.1 (ONNX INT8)</th>
+                <th class="py-2.5 px-3 text-amber-300 font-bold">Model B: DAPT-mBERT v6.1 (ONNX QUInt8)</th>
+                <th class="py-2.5 px-3">Zero-Threshold Cascade v6.1 / Đối chiếu Realtime</th>
+              </tr>
+            </thead>
+            <tbody id="v6-comparison-tbody" class="divide-y divide-slate-800">
+              <tr><td colspan="4" class="py-4 px-3 text-center text-slate-400">Đang nạp bảng đối chiếu realtime từ /api/v6-summary &amp; /api/keras-weights-verify...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 597 Test Set Interactive Explorer -->
+      <div class="glass-card rounded-2xl p-6 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-white">🔎 Trình duyệt Kiểm tra Từng Mẫu trên Tập Test Độc lập (<code class="text-indigo-300">data/raw/test.csv</code> — 597 mẫu • v6.1 Pure argmax)</h3>
+            <p class="text-xs text-slate-400">Xem trực tiếp những tin nhắn nào Model A (DAPT-PhoBERT v6.1) bắt đúng mà Model B (DAPT-mBERT v6.1) đoán sai và ngược lại:</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="test-filter-mode" onchange="loadTestSamples()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white">
+              <option value="a_better">🏆 Chỉ Model A đoán đúng (bất đồng v6.1)</option>
+              <option value="b_better">⚡ Chỉ Model B đoán đúng (bất đồng v6.1)</option>
+              <option value="all">📋 Tất cả mẫu kiểm thử (597 mẫu)</option>
+              <option value="scam">🚨 Chỉ tin Lừa đảo - SCAM (158 mẫu)</option>
+              <option value="ham">✅ Chỉ tin Hợp lệ - HAM (439 mẫu)</option>
+              <option value="unaccented">🔤 Tin nhắn Không dấu (393 mẫu)</option>
+            </select>
+            <input id="test-search-input" oninput="loadTestSamples()" type="text" placeholder="Tìm theo từ khóa (vd: vietinbank, bộ hình sự...)" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white w-56" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto max-h-96 custom-scroll">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-slate-700 bg-slate-900/90 text-slate-300 sticky top-0">
+                <th class="py-2.5 px-2.5">#</th>
+                <th class="py-2.5 px-2.5">Nhãn Thực</th>
+                <th class="py-2.5 px-2.5">Nội dung Tin nhắn SMS (<code class="text-indigo-300">test.csv</code>)</th>
+                <th class="py-2.5 px-2.5">Phân nhóm</th>
+                <th class="py-2.5 px-2.5 text-center">Model A (PhoBERT)</th>
+                <th class="py-2.5 px-2.5 text-center">Model B (mBERT)</th>
+                <th class="py-2.5 px-2.5 text-center">Thử lại</th>
+              </tr>
+            </thead>
+            <tbody id="test-samples-tbody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: KHO TÀI LIỆU THAM KHẢO & ĐỐI CHIẾU BẰNG CHỨNG                -->
+    <!-- =================================================================== -->
+    <section id="tab-references" class="hidden space-y-6">
+      <div class="glass-card rounded-2xl p-6 border-l-4 border-l-emerald-500">
+        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Lưu trữ & Truy xuất Minh chứng Khoa học</span>
+        <h2 class="text-xl font-extrabold text-white mt-1">Danh mục Toàn bộ Tài liệu Sử dụng & Đối chiếu Bằng chứng</h2>
+        <p class="text-sm text-slate-300 mt-1">
+          Tất cả các tài liệu báo cáo, tập dữ liệu và bài báo khoa học đều được lưu trữ đầy đủ tại thư mục <code class="text-emerald-300">/home/quan/ccltai/docs/references/</code> và <code class="text-emerald-300">/home/quan/ccltai/docs/DANH_MUC_TAI_LIEU_VA_BANG_CHUNG.md</code>. Nhấn vào từng tài liệu bên dưới để xem toàn văn nội dung đã lưu trữ.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left List of References -->
+        <div class="lg:col-span-1 space-y-3" id="refs-cards-list"></div>
+
+        <!-- Right Full Content Viewer -->
+        <div class="lg:col-span-2 glass-card rounded-2xl p-6">
+          <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-700">
+            <div>
+              <span id="ref-viewer-id" class="px-2 py-0.5 text-xs font-bold rounded bg-indigo-500/20 text-indigo-300">REF-01</span>
+              <h3 id="ref-viewer-title" class="text-base font-bold text-white mt-1">Chọn tài liệu để xem nội dung chi tiết</h3>
+            </div>
+            <span id="ref-viewer-file" class="text-xs text-slate-400 mono"></span>
+          </div>
+          <pre id="ref-viewer-content" class="text-xs text-slate-200 whitespace-pre-wrap leading-relaxed font-sans max-h-[540px] overflow-y-auto custom-scroll pr-2"></pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- IMAGE MODAL -->
+  <div id="img-modal" class="fixed inset-0 bg-black/85 z-50 hidden items-center justify-center p-4" onclick="closeImageModal()">
+    <div class="max-w-6xl w-full bg-slate-900 rounded-2xl p-3 border border-slate-700">
+      <div class="flex justify-between items-center mb-2 px-2">
+        <span class="text-xs font-bold text-slate-300">Biểu đồ Bằng chứng Thực nghiệm (Độ phân giải cao)</span>
+        <button class="text-xs px-3 py-1 rounded bg-rose-600 text-white font-bold">Đóng (ESC)</button>
+      </div>
+      <img id="img-modal-src" src="" class="w-full rounded-xl" />
+    </div>
+  </div>
+
+  <script>
+    let summaryData = null;
+    let referencesData = [];
+    let benchmarkChart = null;
+    let segmentsChart = null;
+
+    const PRESET_SCENARIOS = [
+      {
+        label: "🚨 [Scam #0 — v6.1 Fix] Sinh trắc học + URL làm mờ [.] (https://capnhat-nganhang[.]vip)",
+        text: "[TB] Thong bao: Tai khoan cua quy khach se bi tam ngung giao dich online tu ngay mai do chua cap nhat du lieu sinh trac hoc theo quy dinh moi. Vui long cap nhat ngay tai: https://capnhat-nganhang[.]vip."
+      },
+      {
+        label: "🚨 [Scam #1] Giả mạo Brandname VietinBank + Link Typosquatting",
+        text: "Thông báo từ VIETINBANK: Bạn vui lòng đăng nhập vào vietinbamk.com ngay để cập nhật sinh trắc học, quá hạn tài khoản sẽ bị khóa."
+      },
+      {
+        label: "🚨 [Scam #2] Đe dọa Pháp lý Điều 175 BLHS Không dấu",
+        text: "CANH CAO LAN CUOI: Ho so tin dung cua Ong/Ba co dau hieu CHIEM DOAT TAI SAN theo dieu 175 BLHS. Lien he Phong Phap Ly 0912345678 ngay."
+      },
+      {
+        label: "🚨 [Scam #3] Tấn công Đồng hình Cyrillic (xaс minh) + Link bit.ly",
+        text: "VIETCOMBANK: Vui long xaс minh tai khoan nhan 5.000.000d tai https://bit.ly/vcb-2026 truoc 15/11 de tranh bi khoa."
+      },
+      {
+        label: "🚨 [Scam #4] Cờ bạc / Vòng quay Trúng thưởng viết lách luật (Obfuscated)",
+        text: "TT: 889.G@me bài tra thu0ng kie'mtien cuc de.ta?i luon: bitly.com.vn nhan 88 kthu nghiem nhieu tr0 hap dan..rut nap sieu t0c"
+      },
+      {
+        label: "🚨 [Scam #5] Tuyển Cộng tác viên TikTok / Việc nhẹ lương cao",
+        text: "Tuyen 15 CTV lam nhiem vu thả tim video TikTok va Shopee tai nha, thu nhap [MONEY]/ngay nhan luong ngay trong ngay qua TK ngan hang. Lien he Zalo/Telegram: https://t.me/vieclam_tiktok_vip"
+      },
+      {
+        label: "✅ [Hợp lệ #1] Tin nhắn Mã OTP Chuyển khoản thật của VCB Digibank",
+        text: "Ma OTP xac thuc GD la 066595, hieu luc 2 phut. Chi tiet GD: Chuyen khoan nhanh tren kenh Mobile cua dich vu VCB Digibank."
+      },
+      {
+        label: "✅ [Hợp lệ #2] Tin nhắn Viettel cập nhật CCCD có chứa Link chính thống",
+        text: "Xác thực NGAY để không bị TẠM NGỪNG dịch vụ data! - Truy cập https://viettel.vn/xacthucTB (app My Viettel) để thực hiện và nhận [MONEY] khi hoàn thành. - Hoặc truy cập VNeID để xác nhận sử dụng. Chi tiết liên hệ 198."
+      },
+      {
+        label: "✅ [Hợp lệ #3] Tin nhắn Shipper giao hàng / Xác nhận đơn hàng Shop",
+        text: "Bạn chú ý điện thoại để shipper giao hàng ạ. Lần tới nếu k thấy bên mình gọi hoặc nhắn tin xác nhận thì bạn chủ động nhắn qua fb/ig giúp shop nhé."
+      }
+    ];
+
+    function switchTab(tabId) {
+      ['tab-evidence', 'tab-playground', 'tab-dashboard', 'tab-references'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+        const btn = document.getElementById('btn-' + id);
+        btn.classList.remove('tab-active');
+        btn.classList.add('text-slate-300');
+      });
+      document.getElementById(tabId).classList.remove('hidden');
+      const activeBtn = document.getElementById('btn-' + tabId);
+      activeBtn.classList.add('tab-active');
+      activeBtn.classList.remove('text-slate-300');
+
+      if (tabId === 'tab-dashboard' && summaryData) {
+        renderDashboardCharts();
+      }
+    }
+
+    function openImageModal(src) {
+      document.getElementById('img-modal-src').src = src;
+      document.getElementById('img-modal').classList.remove('hidden');
+      document.getElementById('img-modal').classList.add('flex');
+    }
+
+    function closeImageModal() {
+      document.getElementById('img-modal').classList.add('hidden');
+      document.getElementById('img-modal').classList.remove('flex');
+    }
+
+    async function hydrateV6RealtimeKPIs() {
+      try {
+        const [v6, wv] = await Promise.all([
+          fetch('/api/v6-summary').then(r => r.ok ? r.json() : null),
+          fetch('/api/keras-weights-verify').then(r => r.ok ? r.json() : null),
+        ]);
+        if (!v6) return;
+        const ma = v6.v6_model_a_phobert || {};
+        const mb = v6.v6_model_b_mbert || {};
+        const ens = v6.v6_deep_ensemble_ab || {};
+        const cas = v6.v6_zero_threshold_cascade || {};
+        const kf = v6.kfold_validation_5fold || {};
+        const dapt = v6.dapt_pretraining || {};
+        const gl = v6.gpu_latency_benchmark_ms || {};
+        const drv = v6.drive_checkpoints || {};
+
+        if (ma.f1 !== undefined) document.getElementById('kpi-f1-a').textContent = `${ma.f1}%`;
+        if (mb.f1 !== undefined) document.getElementById('kpi-f1-b').textContent = `${mb.f1}%`;
+        if (cas.f1 !== undefined) document.getElementById('kpi-cas-sub').innerHTML = `Zero-Threshold Cascade: <strong>${cas.f1}% F1</strong> (Rec ${cas.recall}%, ECE ${cas.ece_pct}%)`;
+        if (ma.adv_f1 !== undefined) document.getElementById('kpi-rec-a').textContent = `${ma.adv_f1}% F1`;
+        if (mb.adv_f1 !== undefined) document.getElementById('kpi-adv-b').textContent = `${mb.adv_f1}% F1`;
+        if (kf.oof_2394_ensemble) document.getElementById('kpi-oof-sub').innerHTML = `OOF (N=2,394): A <strong>${kf.oof_2394_model_a.f1}%</strong> | B <strong>${kf.oof_2394_model_b.f1}%</strong> | Ens <strong>${kf.oof_2394_ensemble.f1}%</strong>`;
+        if (kf.model_a_mean_f1 !== undefined) document.getElementById('kpi-p-val').textContent = `${kf.model_a_mean_f1}% ± ${kf.model_a_std_f1}%`;
+        if (kf.model_b_mean_f1 !== undefined) document.getElementById('kpi-kfold-b').textContent = `B: ${kf.model_b_mean_f1}% ± ${kf.model_b_std_f1}%`;
+        if (dapt.model_a_phobert && dapt.model_b_mbert) {
+          const ha = dapt.model_a_phobert.history;
+          const hb = dapt.model_b_mbert.history;
+          document.getElementById('kpi-dapt-sub').innerHTML = `DAPT PPL: PhoBERT <strong>${ha[0].perplexity}→${ha[ha.length-1].perplexity}</strong> | mBERT <strong>${hb[0].perplexity}→${hb[hb.length-1].perplexity}</strong>`;
+        }
+        if (cas.avg_latency_ms !== undefined) document.getElementById('kpi-lat-cas').textContent = `${cas.avg_latency_ms} ms`;
+        if (gl.model_a_phobert_v6 !== undefined) document.getElementById('kpi-lat-gpu').innerHTML = `GPU T4: <strong class="text-amber-400">${gl.model_a_phobert_v6} ms vs ${gl.model_b_mbert_v6} ms</strong>`;
+        if (cas.gpu_savings_pct !== undefined) document.getElementById('kpi-gpu-save').innerHTML = `⚡ Cascade tiết kiệm <strong>${cas.gpu_savings_pct}% GPU</strong> (Dual Real ONNX CPU)`;
+
+        const tbody = document.getElementById('v6-comparison-tbody');
+        if (tbody) {
+          const ha = dapt.model_a_phobert?.history || [];
+          const hb = dapt.model_b_mbert?.history || [];
+          const oa = wv?.onnx_model_a_phobert || {};
+          const ob = wv?.onnx_model_b_mbert || {};
+          const rows = [
+            [
+              'Tiền huấn luyện lại (DAPT MLM 15%, 3 Epochs)',
+              `PPL: ${ha[0]?.perplexity ?? '--'} → <strong>${ha[ha.length-1]?.perplexity ?? '--'}</strong> (${dapt.model_a_phobert?.time_sec ?? '--'}s T4)`,
+              `PPL: ${hb[0]?.perplexity ?? '--'} → <strong>${hb[hb.length-1]?.perplexity ?? '--'}</strong> (${dapt.model_b_mbert?.time_sec ?? '--'}s T4)`,
+              `<span class="text-emerald-400">Zero Test Leakage (Max Jaccard = ${v6.protocol?.zero_leakage_max_jaccard_pack_vs_test ?? '--'} &lt; 0.45)</span>`
+            ],
+            [
+              'Stratified 5-Fold CV &amp; OOF (N=2,394 • Pure argmax)',
+              `Mean: <strong>${kf.model_a_mean_f1}% ± ${kf.model_a_std_f1}%</strong> | OOF: <strong>${kf.oof_2394_model_a?.f1}%</strong>`,
+              `Mean: <strong>${kf.model_b_mean_f1}% ± ${kf.model_b_std_f1}%</strong> | OOF: <strong>${kf.oof_2394_model_b?.f1}%</strong>`,
+              `<span class="text-emerald-400">OOF Deep Ensemble: <strong>${kf.oof_2394_ensemble?.f1}% F1</strong> (ROC-AUC ${kf.oof_2394_ensemble?.roc_auc}%)</span>`
+            ],
+            [
+              'Locked Test (N=597 • Pure argmax — Không dùng ngưỡng)',
+              `<span class="text-indigo-300 font-bold">F1 ${ma.f1}% | Rec ${ma.recall}% | FP/FN: ${ma.fp}/${ma.fn}</span>`,
+              `<span class="text-amber-300 font-bold">F1 ${mb.f1}% | Rec ${mb.recall}% | FP/FN: ${mb.fp}/${mb.fn}</span>`,
+              `<span class="text-emerald-400"><strong>Cascade v6.1: F1 ${cas.f1}%</strong> (Rec ${cas.recall}%, ECE ${cas.ece_pct}%) | Ens: ${ens.f1}%</span>`
+            ],
+            [
+              'Adversarial Paraphrase Stress-Test (N=45 • Pure argmax)',
+              `<span class="text-emerald-400 font-bold">F1 ${ma.adv_f1}% | Recall ${ma.adv_recall}%</span>`,
+              `<span class="text-amber-300 font-bold">F1 ${mb.adv_f1}% | Recall ${mb.adv_recall}%</span>`,
+              `<span class="text-emerald-400">Ensemble Adv: <strong>F1 ${ens.adv_f1}% / Rec ${ens.adv_recall}%</strong></span>`
+            ],
+            [
+              'Trọng số Thật ONNX (Zero Surrogate Cả 2 Model)',
+              `ONNX INT8 (${((oa.file_bytes || 0)/1048576).toFixed(1)} MB) • <code>${(oa.sha256 || '').slice(0, 12)}...</code>`,
+              `ONNX QUInt8 (${((ob.file_bytes || 0)/1048576).toFixed(1)} MB) • <code>${(ob.sha256 || '').slice(0, 12)}...</code>`,
+              `<span class="text-emerald-400">Google Drive Checkpoints: <strong>${drv.saved_count ?? 0} artifacts</strong> đã đồng bộ</span>`
+            ],
+            [
+              'Độ trễ GPU T4 Thật &amp; Cascade Savings',
+              `GPU T4: <strong>${gl.model_a_phobert_v6 ?? '--'} ms</strong> (CPU ONNX ~10–14 ms)`,
+              `GPU T4: <strong>${gl.model_b_mbert_v6 ?? '--'} ms</strong> (CPU ONNX ~10–15 ms)`,
+              `<span class="text-emerald-400"><strong>Cascade TB: ${cas.avg_latency_ms} ms/SMS</strong> — tiết kiệm <strong>${cas.gpu_savings_pct}% GPU</strong></span>`
+            ],
+          ];
+          tbody.innerHTML = rows.map(r => `
+            <tr>
+              <td class="py-2.5 px-3 font-semibold">${r[0]}</td>
+              <td class="py-2.5 px-3">${r[1]}</td>
+              <td class="py-2.5 px-3">${r[2]}</td>
+              <td class="py-2.5 px-3">${r[3]}</td>
+            </tr>
+          `).join('');
+        }
+      } catch (e) {
+        console.warn('Realtime v6 KPI hydrate error:', e);
+      }
+    }
+
+    async function initApp() {
+      // Render preset buttons
+      const presetContainer = document.getElementById('preset-buttons-container');
+      presetContainer.innerHTML = PRESET_SCENARIOS.map((item, idx) => `
+        <button onclick="selectPreset(${idx})" class="w-full text-left px-3 py-2 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-xs text-slate-200 transition">
+          <div class="font-bold text-indigo-300">${item.label}</div>
+          <div class="text-[11px] text-slate-400 truncate mt-0.5">${item.text}</div>
+        </button>
+      `).join('');
+
+      // Hydrate v6.1 Realtime KPIs directly from /api/v6-summary
+      await hydrateV6RealtimeKPIs();
+
+      // Fetch Summary Data
+      const sumRes = await fetch('/api/summary');
+      summaryData = await sumRes.json();
+      renderEdaHypothesisTable();
+
+      // Fetch References
+      const refRes = await fetch('/api/references');
+      const refJson = await refRes.json();
+      referencesData = refJson.references || [];
+      renderReferencesList();
+
+      // Load Initial Test Samples
+      await loadTestSamples();
+
+      // Run initial live prediction
+      await runLiveABPredict();
+    }
+
+    function selectPreset(idx) {
+      document.getElementById('sms-input').value = PRESET_SCENARIOS[idx].text;
+      runLiveABPredict();
+    }
+
+    function renderEdaHypothesisTable() {
+      if (!summaryData || !summaryData.eda_hypothesis_tests) return;
+      const tbody = document.getElementById('eda-hypothesis-tbody');
+      const implications = {
+        "Chứa Token Tiền tệ/SĐT ([MONEY]/[PHONE])": "70.5% tin Hợp lệ chứa thông tin số tiền/SĐT (OTP, biến động số dư) -> Cấm lọc thô theo từ khóa tiền tệ.",
+        "Chứa Từ khóa Khẩn cấp / Khuyến mãi": "65.53% tin Hợp lệ của nhà mạng chứa từ khóa khẩn cấp/khuyến mãi -> Cần Self-Attention phân biệt ngữ cảnh.",
+        "Tin nhắn Không dấu (Unaccented GSM-7)": "60.6% HAM và 29.95% SCAM không có dấu -> Cần chuẩn hóa kết hợp Subword và kiểm thử A/B.",
+        "Chứa Đường dẫn URL / Tên miền": "51.94% tin Hợp lệ chứa link chính thống -> Chặn mọi SMS có link sẽ chặn nhầm hơn một nửa tin hợp lệ!",
+        "Tin nhắn Có dấu (Accented UTF-8)": "70.05% tin Lừa đảo hiện đại có dấu tiếng Việt -> Bộ tách từ ghép của PhoBERT phát huy tối đa hiệu quả.",
+        "Đề cập Thương hiệu Ngân hàng (Bank Brand)": "21.18% tin Scam mạo danh trực tiếp tên Ngân hàng (gấp 3 lần tin thường) -> Trọng số cao khi đi kèm link lạ.",
+        "Tên miền Lạ / Giả mạo (.top/.vip/vn-xx)": "39.47% tin Scam dùng tên miền .top/.vip/typosquatting (Chi2 = 391.79) -> Tín hiệu đặc trưng cực mạnh."
+      };
+      tbody.innerHTML = summaryData.eda_hypothesis_tests.map(row => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2.5 px-3 font-semibold text-white">${row.feature}</td>
+          <td class="py-2.5 px-3 text-right text-blue-300 font-bold">${row.ham_pct}% <span class="text-slate-500 font-normal">(${row.ham_count})</span></td>
+          <td class="py-2.5 px-3 text-right text-rose-300 font-bold">${row.scam_pct}% <span class="text-slate-500 font-normal">(${row.scam_count})</span></td>
+          <td class="py-2.5 px-3 text-right mono text-amber-300">${row.chi2}</td>
+          <td class="py-2.5 px-3 text-right mono text-emerald-400">${row.p_value.toExponential(2)}</td>
+          <td class="py-2.5 px-3 text-slate-300">${implications[row.feature] || ''}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function runLiveABPredict() {
+      const text = document.getElementById('sms-input').value.trim();
+      if (!text) return;
+      const res = await fetch('/api/ab-predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text })
+      });
+      const data = await res.json();
+
+      // Update Model A
+      const ma = data.model_a;
+      document.getElementById('res-a-prob').textContent = ma.scam_prob_pct.toFixed(2) + '%';
+      document.getElementById('res-a-prob').className = `text-4xl font-extrabold my-1 ${ma.label === 1 ? 'text-rose-400' : 'text-emerald-400'}`;
+      document.getElementById('res-a-badge').textContent = `${ma.label_text} • ${ma.risk_level}`;
+      document.getElementById('res-a-badge').className = `inline-block px-3 py-1 rounded-full text-xs font-bold border ${ma.label === 1 ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'}`;
+      document.getElementById('res-a-bar').style.width = `${ma.scam_prob_pct}%`;
+      document.getElementById('res-a-bar').className = `h-full transition-all duration-500 ${ma.label === 1 ? 'bg-rose-500' : 'bg-emerald-500'}`;
+      document.getElementById('res-a-latency').textContent = `${ma.latency_colab_gpu_ms} ms (Local: ${ma.latency_local_ms} ms)`;
+      document.getElementById('res-a-tokens').textContent = ma.tokenization_preview;
+
+      // Update Model B
+      const mb = data.model_b;
+      document.getElementById('res-b-prob').textContent = mb.scam_prob_pct.toFixed(2) + '%';
+      document.getElementById('res-b-prob').className = `text-4xl font-extrabold my-1 ${mb.label === 1 ? 'text-rose-400' : 'text-emerald-400'}`;
+      document.getElementById('res-b-badge').textContent = `${mb.label_text} • ${mb.risk_level}`;
+      document.getElementById('res-b-badge').className = `inline-block px-3 py-1 rounded-full text-xs font-bold border ${mb.label === 1 ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'}`;
+      document.getElementById('res-b-bar').style.width = `${mb.scam_prob_pct}%`;
+      document.getElementById('res-b-bar').className = `h-full transition-all duration-500 ${mb.label === 1 ? 'bg-rose-500' : 'bg-emerald-500'}`;
+      document.getElementById('res-b-latency').textContent = `${mb.latency_colab_gpu_ms} ms (Local: ${mb.latency_local_ms} ms)`;
+      document.getElementById('res-b-tokens').textContent = mb.tokenization_preview;
+
+      // Update Two-Stage Cascade Banner
+      if (data.two_stage_cascade) {
+        const cas = data.two_stage_cascade;
+        document.getElementById('res-cascade-summary').textContent =
+          `Tier-1 Char-SVM: ${cas.tier1_prob_pct}% | Gọi Tier-2 Neural PhoBERT: ${cas.escalated_to_tier2_gpu ? 'CÓ (Vùng nghi ngờ 0.10 < p < 0.90)' : 'KHÔNG (Tiết kiệm 100% GPU trên mẫu này)'} | Độ trễ: ${cas.latency_local_ms} ms`;
+        const casBadge = document.getElementById('res-cascade-badge');
+        casBadge.textContent = `${cas.label_text} (${cas.final_scam_prob_pct}%)`;
+        casBadge.className = `px-3 py-1.5 rounded-xl text-xs font-extrabold border shrink-0 ${cas.label === 1 ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'}`;
+      }
+
+      // Render Real Layer-12 Self-Attention Token Heatmap (from ONNX INT8 PhoBERT)
+      const engBadge = document.getElementById('res-engine-badge');
+      if (engBadge && ma.inference_engine) {
+        engBadge.textContent = ma.inference_engine;
+      }
+      const attnBox = document.getElementById('res-attention-heatmap');
+      if (attnBox) {
+        const toks = data.neural_attention_tokens || [];
+        if (toks.length === 0) {
+          attnBox.innerHTML = `<span class="text-xs text-slate-500">Không có vector Self-Attention cho phiên này.</span>`;
+        } else {
+          attnBox.innerHTML = toks.map(t => {
+            const intensity = Math.max(0.08, Math.min(0.95, t.score_norm));
+            const bg = ma.label === 1
+              ? `rgba(244, 63, 94, ${(intensity * 0.72).toFixed(2)})`
+              : `rgba(16, 185, 129, ${(intensity * 0.72).toFixed(2)})`;
+            const border = ma.label === 1
+              ? `rgba(251, 113, 133, ${(0.25 + intensity * 0.6).toFixed(2)})`
+              : `rgba(52, 211, 153, ${(0.25 + intensity * 0.6).toFixed(2)})`;
+            return `<span title="Layer-12 Attention: ${t.attention} (Norm: ${t.score_norm})" style="background:${bg};border:1px solid ${border}" class="px-2 py-0.5 rounded-md text-xs text-white mono">${t.token} <span class="text-[9px] text-slate-200/80">${t.score_norm.toFixed(2)}</span></span>`;
+          }).join('');
+        }
+      }
+
+      // Agreement badge
+      const agrBadge = document.getElementById('res-agreement-badge');
+      if (data.agreement) {
+        agrBadge.textContent = '🤝 Cả 2 Mô hình Đồng thuận Kết quả';
+        agrBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+      } else {
+        agrBadge.textContent = '⚡ Bất đồng giữa 2 Mô hình (A/B Divergence Case!)';
+        agrBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30';
+      }
+
+      // Risk signals
+      const sigList = document.getElementById('res-signals-list');
+      if (!data.risk_signals || data.risk_signals.length === 0) {
+        sigList.innerHTML = `<div class="col-span-2 text-xs text-slate-400">Không phát hiện dấu hiệu bất thường đặc biệt.</div>`;
+      } else {
+        sigList.innerHTML = data.risk_signals.map(s => {
+          const colorMap = {
+            CRITICAL: 'border-rose-500/50 bg-rose-950/30 text-rose-300',
+            HIGH: 'border-amber-500/50 bg-amber-950/30 text-amber-300',
+            INFO: 'border-blue-500/50 bg-blue-950/30 text-blue-300',
+            SAFE: 'border-emerald-500/50 bg-emerald-950/30 text-emerald-300'
+          };
+          return `
+            <div class="p-3 rounded-xl border ${colorMap[s.type] || colorMap.INFO}">
+              <div class="text-xs font-bold">[${s.type}] ${s.title}</div>
+              <div class="text-[11px] text-slate-300 mt-1">${s.detail}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      await refreshTelemetry();
+    }
+
+    async function runOnlineRoute() {
+      const text = document.getElementById('sms-input').value.trim();
+      const userId = document.getElementById('route-user-id').value.trim() || 'anonymous_user';
+      const strategy = document.getElementById('route-strategy').value;
+      if (!text) return;
+      const res = await fetch('/api/ab-route', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, user_id: userId, strategy: strategy, traffic_split_a_pct: 50 })
+      });
+      const data = await res.json();
+      const box = document.getElementById('online-route-result');
+      box.classList.remove('hidden');
+      const sp = data.served_prediction;
+      box.textContent = `[Bucket=${data.hash_bucket}] Variant: ${data.served_variant} -> ${sp.label_text} (${sp.scam_prob_pct ?? sp.final_scam_prob_pct}%) | Latency: ${sp.latency_local_ms} ms`;
+      await refreshTelemetry();
+    }
+
+    async function sendFeedback(trueLabel) {
+      const text = document.getElementById('sms-input').value.trim();
+      if (!text) return;
+      const res = await fetch('/api/ab-feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, true_label: trueLabel, served_variant: 'model_a' })
+      });
+      const data = await res.json();
+      const box = document.getElementById('feedback-status-box');
+      box.classList.remove('hidden');
+      box.textContent = `Đã lưu Feedback (#${data.total_feedback_samples}) | Online Acc A: ${data.online_accuracy_model_a_pct}% vs B: ${data.online_accuracy_model_b_pct}% | Active Learning Queue: ${data.active_learning_queue_size}`;
+      await refreshTelemetry();
+    }
+
+    async function refreshTelemetry() {
+      const res = await fetch('/api/ab-telemetry');
+      const data = await res.json();
+      const psiBadge = document.getElementById('psi-drift-badge');
+      if (psiBadge && data.concept_drift_psi !== undefined) {
+        psiBadge.textContent = `PSI: ${data.concept_drift_psi} (${data.drift_status.split(' ')[0]})`;
+      }
+      const tbody = document.getElementById('telemetry-tbody');
+      tbody.innerHTML = (data.logs || []).slice(0, 12).map(item => {
+        const ma = item.model_a || item.served_prediction || { label: 0, scam_prob_pct: 0 };
+        const mb = item.model_b || item.served_prediction || { label: 0, scam_prob_pct: 0 };
+        const pa = ma.scam_prob_pct ?? ma.final_scam_prob_pct ?? 0;
+        const pb = mb.scam_prob_pct ?? mb.final_scam_prob_pct ?? 0;
+        const agree = item.agreement !== undefined ? item.agreement : (ma.label === mb.label);
+        return `
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2 px-2 text-slate-400 mono whitespace-nowrap">${(item.timestamp || '').split(' ')[1] || ''}</td>
+          <td class="py-2 px-2 text-slate-200 max-w-xs truncate">${item.message || ''}</td>
+          <td class="py-2 px-2 text-center">
+            <span class="px-2 py-0.5 rounded text-[11px] font-bold ${ma.label === 1 ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">
+              ${ma.label === 1 ? 'SCAM' : 'HAM'} (${pa}%)
+            </span>
+          </td>
+          <td class="py-2 px-2 text-center">
+            <span class="px-2 py-0.5 rounded text-[11px] font-bold ${mb.label === 1 ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">
+              ${mb.label === 1 ? 'SCAM' : 'HAM'} (${pb}%)
+            </span>
+          </td>
+          <td class="py-2 px-2 text-center">${agree ? '✅' : '⚡ Khác biệt'}</td>
+        </tr>
+      `}).join('');
+    }
+
+    function renderDashboardCharts() {
+      if (!summaryData) return;
+      const bm = summaryData.benchmark_comparison;
+      const ctx1 = document.getElementById('chart-benchmark').getContext('2d');
+      if (benchmarkChart) benchmarkChart.destroy();
+      benchmarkChart = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: bm.map(x => x.model.replace(' (Pre-trained)', '')),
+          datasets: [
+            {
+              label: 'F1-Score (%)',
+              data: bm.map(x => x.f1),
+              backgroundColor: '#6366f1',
+              borderRadius: 5
+            },
+            {
+              label: 'Recall - Độ nhạy bắt Scam (%)',
+              data: bm.map(x => x.recall),
+              backgroundColor: '#10b981',
+              borderRadius: 5
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: 'y',
+          scales: {
+            x: { min: 30, max: 100, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+            y: { ticks: { color: '#e2e8f0', font: { size: 11 } }, grid: { display: false } }
+          },
+          plugins: { legend: { labels: { color: '#e2e8f0' } } }
+        }
+      });
+
+      const segs = summaryData.ab_testing.segment_breakdown;
+      const ctx2 = document.getElementById('chart-segments').getContext('2d');
+      if (segmentsChart) segmentsChart.destroy();
+      segmentsChart = new Chart(ctx2, {
+        type: 'bar',
+        data: {
+          labels: segs.map(s => `${s.segment} (n=${s.count})`),
+          datasets: [
+            {
+              label: 'Model A: TF-PhoBERT-base F1 (%)',
+              data: segs.map(s => s.model_a_f1),
+              backgroundColor: '#4f46e5',
+              borderRadius: 6
+            },
+            {
+              label: 'Model B: TF-mBERT-base F1 (%)',
+              data: segs.map(s => s.model_b_f1),
+              backgroundColor: '#f59e0b',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { min: 50, max: 100, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+            x: { ticks: { color: '#e2e8f0', font: { size: 11 } }, grid: { display: false } }
+          },
+          plugins: { legend: { labels: { color: '#e2e8f0' } } }
+        }
+      });
+    }
+
+    async function loadTestSamples() {
+      const mode = document.getElementById('test-filter-mode').value;
+      const search = document.getElementById('test-search-input').value;
+      const res = await fetch(`/api/test-samples?filter_mode=${encodeURIComponent(mode)}&search=${encodeURIComponent(search)}&limit=120`);
+      const data = await res.json();
+      const tbody = document.getElementById('test-samples-tbody');
+      tbody.innerHTML = (data.items || []).map(row => `
+        <tr class="hover:bg-slate-800/50">
+          <td class="py-2.5 px-2.5 mono text-slate-400">#${row.index}</td>
+          <td class="py-2.5 px-2.5">
+            <span class="px-2 py-0.5 rounded font-bold text-[11px] ${row.true_label === 1 ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'}">
+              ${row.true_label_name}
+            </span>
+          </td>
+          <td class="py-2.5 px-2.5 text-slate-200 max-w-md">${row.message}</td>
+          <td class="py-2.5 px-2.5 text-slate-400">${row.category}</td>
+          <td class="py-2.5 px-2.5 text-center">
+            <span class="px-2 py-0.5 rounded font-bold text-[11px] ${row.model_a_correct ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
+              ${row.model_a_correct ? '✔ Đúng' : '✘ Sai'} (${(row.model_a_prob * 100).toFixed(1)}%)
+            </span>
+          </td>
+          <td class="py-2.5 px-2.5 text-center">
+            <span class="px-2 py-0.5 rounded font-bold text-[11px] ${row.model_b_correct ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
+              ${row.model_b_correct ? '✔ Đúng' : '✘ Sai'} (${(row.model_b_prob * 100).toFixed(1)}%)
+            </span>
+          </td>
+          <td class="py-2.5 px-2.5 text-center">
+            <button onclick="testSampleInPlayground(${ JSON.stringify(row.message).replace(/"/g, '&quot;') })" class="px-2.5 py-1 rounded bg-indigo-600/30 hover:bg-indigo-600 text-indigo-200 hover:text-white text-[11px] font-semibold transition">
+              Thử A/B
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function testSampleInPlayground(msg) {
+      document.getElementById('sms-input').value = msg;
+      switchTab('tab-playground');
+      runLiveABPredict();
+    }
+
+    function renderReferencesList() {
+      const container = document.getElementById('refs-cards-list');
+      container.innerHTML = referencesData.map((r, i) => `
+        <div onclick="selectReference(${i})" class="glass-card rounded-xl p-4 cursor-pointer hover:border-indigo-500 transition border border-slate-800">
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 text-xs font-bold rounded bg-indigo-500/20 text-indigo-300">${r.id}</span>
+            <span class="text-[11px] text-emerald-400 mono">${r.file.split('/').pop()}</span>
+          </div>
+          <h4 class="text-sm font-bold text-white mt-1.5">${r.title}</h4>
+          <p class="text-[11px] text-slate-400 mt-1">${r.authors}</p>
+          <div class="mt-2 p-2 rounded bg-slate-900/90 border border-slate-800 text-[11px] text-amber-200">
+            <strong>Làm bằng chứng cho:</strong> ${r.proves}
+          </div>
+        </div>
+      `).join('');
+      if (referencesData.length > 0) selectReference(0);
+    }
+
+    function selectReference(idx) {
+      const r = referencesData[idx];
+      if (!r) return;
+      document.getElementById('ref-viewer-id').textContent = r.id;
+      document.getElementById('ref-viewer-title').textContent = r.title;
+      document.getElementById('ref-viewer-file').textContent = r.file;
+      document.getElementById('ref-viewer-content').textContent = r.content_markdown;
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
